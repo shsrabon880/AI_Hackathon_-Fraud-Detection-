@@ -55,6 +55,9 @@ export const LoginPage: React.FC = () => {
   const [signupOtp, setSignupOtp] = useState("");
   const [otpExpiresLeft, setOtpExpiresLeft] = useState(0);
   const [resendCooldownLeft, setResendCooldownLeft] = useState(0);
+  const [otpGranted, setOtpGranted] = useState(false);
+  const [otpErrorShake, setOtpErrorShake] = useState(false);
+  const otpBoxRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // Forgot Password state
   const [forgotOtpSent, setForgotOtpSent] = useState(false);
@@ -85,6 +88,8 @@ export const LoginPage: React.FC = () => {
   const openAuthMode = (target: "login" | "register" | "forgot") => {
     setMode(target);
     setOtpStep(false);
+    setOtpGranted(false);
+    setOtpErrorShake(false);
     setForgotOtpSent(false);
     setSignupOtp("");
     setResetOtp("");
@@ -165,26 +170,92 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const triggerOtpShake = () => {
+    setOtpErrorShake(false);
+    window.setTimeout(() => setOtpErrorShake(true), 10);
+    window.setTimeout(() => setOtpErrorShake(false), 500);
+  };
+
+  const handleOtpDigitChange = (index: number, rawVal: string) => {
+    const clean = rawVal.replace(/\D/g, "");
+    const chars = Array.from({ length: 6 }, (_, i) => signupOtp[i] || "");
+    if (!clean) {
+      chars[index] = "";
+      setSignupOtp(chars.join(""));
+      return;
+    }
+    if (clean.length > 1) {
+      const pasted = clean.slice(0, 6);
+      setSignupOtp(pasted);
+      const focusIdx = Math.min(pasted.length, 5);
+      otpBoxRefs.current[focusIdx]?.focus();
+      return;
+    }
+    chars[index] = clean;
+    const nextOtp = chars.join("");
+    setSignupOtp(nextOtp);
+    if (index < 5) {
+      otpBoxRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      if (signupOtp[index]) {
+        const chars = Array.from({ length: 6 }, (_, i) => signupOtp[i] || "");
+        chars[index] = "";
+        setSignupOtp(chars.join(""));
+      } else if (index > 0) {
+        const chars = Array.from({ length: 6 }, (_, i) => signupOtp[i] || "");
+        chars[index - 1] = "";
+        setSignupOtp(chars.join(""));
+        otpBoxRefs.current[index - 1]?.focus();
+      }
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      otpBoxRefs.current[index - 1]?.focus();
+      e.preventDefault();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      otpBoxRefs.current[index + 1]?.focus();
+      e.preventDefault();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    e.preventDefault();
+    setSignupOtp(pasted);
+    const focusIdx = Math.min(pasted.length, 5);
+    otpBoxRefs.current[focusIdx]?.focus();
+  };
+
   const handleVerifySignupOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setNotice(null);
     if (signupOtp.trim().length !== 6) {
       setError("Please enter the 6-digit numeric verification OTP sent to your email.");
+      triggerOtpShake();
       return;
     }
     setSubmitting(true);
     try {
       const res = await verifySignupOtp(pendingEmail, signupOtp.trim());
-      setOtpStep(false);
-      setSignupOtp("");
-      setMode("login");
-      setEmail(pendingEmail);
-      setPassword("");
-      setConfirmPassword("");
-      setNotice(res.message || "Email verified and account activated. Sign in with your email and password.");
+      setOtpGranted(true);
+      window.setTimeout(() => {
+        setOtpGranted(false);
+        setOtpStep(false);
+        setSignupOtp("");
+        setMode("login");
+        setEmail(pendingEmail);
+        setPassword("");
+        setConfirmPassword("");
+        setNotice(res.message || "Email verified and account activated. Sign in with your email and password.");
+      }, 2100);
     } catch (err: any) {
       setError(err.message || "Invalid or expired verification code.");
+      triggerOtpShake();
     } finally {
       setSubmitting(false);
     }
@@ -440,72 +511,198 @@ export const LoginPage: React.FC = () => {
           )}
 
           {otpStep ? (
-            <form onSubmit={handleVerifySignupOtp} className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#080d1a] border border-[#1d2842] text-xs space-y-1.5">
-                <div className="text-slate-400">6-digit verification code sent to:</div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-white truncate">{pendingEmail}</span>
+            otpGranted ? (
+              <div className="relative overflow-hidden rounded-2xl bg-[#070b14] border border-emerald-500/40 p-7 text-center shadow-[0_0_45px_rgba(16,185,129,0.2)]">
+                {/* Gold OTP Verification top banner matching the Reel */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/50 text-[10px] font-extrabold tracking-[0.22em] text-amber-300 uppercase mb-5 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+                  <span>OTP VERIFICATION</span>
+                </div>
+
+                {/* Glowing Green Orb + Orbiting Particles */}
+                <div className="relative w-28 h-28 mx-auto my-3 flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl animate-pulse" />
+                  <div className="absolute inset-1 rounded-full border border-emerald-400/40 animate-otp-pulse-ring" />
+                  <div className="absolute inset-0 rounded-full border border-dashed border-emerald-400/50 animate-otp-orb-rotate">
+                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-emerald-300 shadow-[0_0_12px_#34d399]" />
+                    <span className="absolute -bottom-1 left-1/3 w-2 h-2 rounded-full bg-teal-300 shadow-[0_0_10px_#2dd4bf]" />
+                  </div>
+                  <div className="absolute inset-3 rounded-full border border-emerald-300/30 animate-otp-orb-reverse">
+                    <span className="absolute top-1/2 -right-1 w-2 h-2 rounded-full bg-lime-300 shadow-[0_0_10px_#a3e635]" />
+                  </div>
+                  <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.85)] border border-emerald-200/60">
+                    <CheckCircle2 className="w-9 h-9 text-white drop-shadow" />
+                  </div>
+                </div>
+
+                <h3 className="text-xl font-extrabold text-white tracking-tight mt-4">
+                  Access Granted
+                </h3>
+                <p className="text-xs text-slate-300 mt-1.5">
+                  Welcome back. Redirecting to your vault...
+                </p>
+                <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-300 font-mono">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <span>{pendingEmail}</span>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleVerifySignupOtp} className="space-y-4">
+                {/* Reel-inspired Gold-bordered OTP VERIFICATION header & interactive orb */}
+                <div className="relative overflow-hidden rounded-2xl bg-[#070b14] border border-[#1f2b49] p-4 text-center">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/50 text-[10px] font-extrabold tracking-[0.22em] text-amber-300 uppercase mb-3 shadow-[0_0_15px_rgba(245,158,11,0.18)]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    <span>OTP VERIFICATION</span>
+                  </div>
+
+                  {/* Animated Cyber Security Orb */}
+                  <div className="relative w-20 h-20 mx-auto my-1.5 flex items-center justify-center">
+                    <div
+                      className={`absolute inset-0 rounded-full blur-lg transition-colors duration-300 ${
+                        signupOtp.length === 6
+                          ? "bg-emerald-500/25"
+                          : submitting
+                          ? "bg-amber-500/25"
+                          : "bg-purple-500/20"
+                      }`}
+                    />
+                    <div
+                      className={`absolute inset-0 rounded-full border border-dashed animate-otp-orb-rotate ${
+                        signupOtp.length === 6 ? "border-emerald-400/60" : "border-purple-400/50"
+                      }`}
+                    >
+                      <span
+                        className={`absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full ${
+                          signupOtp.length === 6
+                            ? "bg-emerald-300 shadow-[0_0_10px_#34d399]"
+                            : "bg-purple-300 shadow-[0_0_10px_#c084fc]"
+                        }`}
+                      />
+                    </div>
+                    <div className="absolute inset-2.5 rounded-full border border-amber-400/30 animate-otp-orb-reverse">
+                      <span className="absolute -bottom-1 left-1/2 w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
+                    </div>
+                    <div
+                      className={`relative w-12 h-12 rounded-full flex items-center justify-center border transition-all duration-300 ${
+                        signupOtp.length === 6
+                          ? "bg-gradient-to-br from-emerald-500 to-teal-700 border-emerald-300/70 shadow-[0_0_22px_rgba(16,185,129,0.65)]"
+                          : "bg-gradient-to-br from-[#2d1f5e] via-[#1b1438] to-[#0d1326] border-purple-400/50 shadow-[0_0_18px_rgba(139,92,246,0.45)]"
+                      }`}
+                    >
+                      <KeyRound className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Enter the 6-digit security code sent to
+                  </p>
+                  <div className="mt-1 flex items-center justify-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-white truncate max-w-[210px]">
+                      {pendingEmail}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStep(false);
+                        setOtpGranted(false);
+                        setError(null);
+                        setNotice(null);
+                      }}
+                      className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline shrink-0"
+                    >
+                      {t("change_email")}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-medium text-slate-300">6-Digit Security Code</label>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-mono ${
+                        otpExpiresLeft > 0 ? "text-amber-300" : "text-red-400"
+                      }`}
+                    >
+                      <Clock className="w-3 h-3" />
+                      {otpExpiresLeft > 0 ? formatCountdown(otpExpiresLeft) : "Expired"}
+                    </span>
+                  </div>
+
+                  {/* 6 Individual Glowing OTP Digit Boxes */}
+                  <div
+                    className={`grid grid-cols-6 gap-2 ${otpErrorShake ? "animate-otp-shake" : ""}`}
+                  >
+                    {Array.from({ length: 6 }).map((_, idx) => {
+                      const digit = signupOtp[idx] || "";
+                      const isFilled = Boolean(digit);
+                      return (
+                        <input
+                          key={idx}
+                          ref={(el) => {
+                            otpBoxRefs.current[idx] = el;
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          value={digit}
+                          onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                          onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                          onPaste={handleOtpPaste}
+                          placeholder="•"
+                          className={`w-full h-12 rounded-xl bg-[#070b14] text-center text-lg font-mono font-bold text-white transition-all duration-200 focus:outline-none ${
+                            isFilled
+                              ? "border-2 border-emerald-400/80 shadow-[0_0_16px_rgba(16,185,129,0.35)] animate-otp-digit-pop"
+                              : "border border-purple-500/40 focus:border-amber-400 focus:shadow-[0_0_16px_rgba(245,158,11,0.3)]"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Animated progress dots */}
+                  <div className="flex items-center justify-center gap-1.5 mt-3">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          idx < signupOtp.length
+                            ? "w-4 bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                            : "w-1.5 bg-slate-700"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || signupOtp.length !== 6 || otpExpiresLeft === 0}
+                  className={`w-full py-2.5 rounded-xl text-white text-sm font-bold transition-all duration-300 ${
+                    signupOtp.length === 6
+                      ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 shadow-[0_0_24px_rgba(16,185,129,0.4)]"
+                      : "bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-50"
+                  }`}
+                >
+                  {submitting ? "Verifying Vault Access..." : t("verify_email")}
+                </button>
+
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <span className="text-slate-400">Didn&apos;t receive the code?</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setOtpStep(false);
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className="text-[11px] font-semibold text-purple-400 hover:text-purple-300 underline shrink-0"
+                    disabled={resendCooldownLeft > 0 || submitting}
+                    onClick={handleResendSignupOtp}
+                    className="inline-flex items-center gap-1.5 font-semibold text-purple-400 hover:text-purple-300 disabled:text-slate-500"
                   >
-                    {t("change_email")}
+                    <RefreshCw className={`w-3.5 h-3.5 ${submitting ? "animate-spin" : ""}`} />
+                    <span>
+                      {resendCooldownLeft > 0 ? `${t("resend_otp")} (${resendCooldownLeft}s)` : t("resend_otp")}
+                    </span>
                   </button>
                 </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-slate-300">6-Digit OTP</label>
-                  <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-mono ${
-                      otpExpiresLeft > 0 ? "text-amber-300" : "text-red-400"
-                    }`}
-                  >
-                    <Clock className="w-3 h-3" />
-                    {otpExpiresLeft > 0 ? formatCountdown(otpExpiresLeft) : "Expired"}
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength={6}
-                  value={signupOtp}
-                  onChange={(e) => setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="000000"
-                  className="w-full px-4 py-3 rounded-lg bg-[#080d1a] border border-purple-500/50 text-center text-lg text-white font-mono tracking-[0.45em] focus:outline-none focus:border-purple-400"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting || signupOtp.length !== 6 || otpExpiresLeft === 0}
-                className="w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-50 text-white text-sm font-semibold transition-colors"
-              >
-                {submitting ? "..." : t("verify_email")}
-              </button>
-
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="text-slate-400">Didn&apos;t receive the code?</span>
-                <button
-                  type="button"
-                  disabled={resendCooldownLeft > 0 || submitting}
-                  onClick={handleResendSignupOtp}
-                  className="inline-flex items-center gap-1.5 font-semibold text-purple-400 hover:text-purple-300 disabled:text-slate-500"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>
-                    {resendCooldownLeft > 0 ? `${t("resend_otp")} (${resendCooldownLeft}s)` : t("resend_otp")}
-                  </span>
-                </button>
-              </div>
-            </form>
+              </form>
+            )
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {mode === "register" && (

@@ -19,3 +19,81 @@
     font-family: "Noto Sans SC", "Inter", system-ui, sans-serif;
   }
 }
+
+@keyframes otp-orb-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes otp-orb-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes otp-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes otp-error-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-7px);
+  }
+  40%, 80% {
+    transform: translateX(7px);
+  }
+}
+
+@keyframes otp-digit-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  65% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-otp-orb-rotate {
+  animation: otp-orb-rotate 7s linear infinite;
+}
+
+.animate-otp-orb-reverse {
+  animation: otp-orb-reverse 10s linear infinite;
+}
+
+.animate-otp-pulse-ring {
+  animation: otp-pulse-ring 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-otp-shake {
+  animation: otp-error-shake 0.42s ease-in-out;
+}
+
+.animate-otp-digit-pop {
+  animation: otp-digit-pop 0.22s ease-out;
+}
+
