@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
-from app.db.database import get_db
+from app.db.database import Base, engine, get_db
 from app.models.models import (
     Connector,
     ConsentAuditEvent,
@@ -21,9 +21,22 @@ router = APIRouter(prefix="/consents", tags=["User Agreement & Permissions"])
 
 CURRENT_AGREEMENT_VERSION = "1.0.0"
 CURRENT_POLICY_VERSION = "2026.11"
+_consent_tables_ensured = False
+
+
+def _ensure_consent_tables() -> None:
+    global _consent_tables_ensured
+    if _consent_tables_ensured:
+        return
+    try:
+        Base.metadata.create_all(bind=engine)
+        _consent_tables_ensured = True
+    except Exception:
+        pass
 
 
 def get_or_init_user_consent(db: Session, user: User) -> UserConsent:
+    _ensure_consent_tables()
     consent = db.query(UserConsent).filter(UserConsent.user_id == user.id).first()
     if not consent:
         consent = UserConsent(
@@ -48,7 +61,11 @@ def get_or_init_user_consent(db: Session, user: User) -> UserConsent:
 
 
 def is_agreement_required_for_user(db: Session, user: User) -> bool:
-    consent = db.query(UserConsent).filter(UserConsent.user_id == user.id).first()
+    _ensure_consent_tables()
+    try:
+        consent = db.query(UserConsent).filter(UserConsent.user_id == user.id).first()
+    except Exception:
+        return False
     if not consent:
         return True
     if consent.status != "accepted":

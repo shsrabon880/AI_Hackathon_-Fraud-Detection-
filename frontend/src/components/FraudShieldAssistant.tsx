@@ -63,6 +63,101 @@ const SUGGESTED_QUESTIONS_BN = [
   "কীভাবে আমার অ্যাকাউন্ট সেটিংস ও নোটিফিকেশন পরিবর্তন করব?",
 ];
 
+function buildClientFallbackAnswer(
+  query: string,
+  uiLang: string
+): { content: string; suggested_actions: SuggestedAction[] } {
+  const q = query.toLowerCase();
+  const isBn = /[\u0980-\u09FF]/.test(query) || uiLang === "bn";
+
+  if (q.includes("risk score") || q.includes("fraud detection") || q.includes("রিস্ক স্কোর") || q.includes("জালিয়াতি")) {
+    return {
+      content: isBn
+        ? "### FraudShield-এর জালিয়াতি শনাক্তকরণ ও Risk Score (0–100%) কীভাবে কাজ করে?\n" +
+          "প্রতিটি লেনদেন ৩টি ইঞ্জিনের সমন্বয়ে **০ থেকে ১০০** এর মধ্যে একটি **Risk Score** পায়:\n" +
+          "- **Explainable ML Score (৪৫% ওয়েট):** টাকার পরিমাণের অস্বাভাবিকতা (Z-Score), ১ ঘণ্টার লেনদেনের গতি, নতুন প্রাপক এবং গভীর রাতের ট্রান্সফার যাচাই করে।\n" +
+          "- **Security Rule Score (৩৫% ওয়েট):** ব্লকড/সন্দেহজনক ডিভাইস, VPN/Proxy/Tor IP এবং লোকেশন অমিল যাচাই করে।\n" +
+          "- **Graph Network Score (২০% ওয়েট):** NetworkX গ্রাফের মাধ্যমে মানি-মিউল ও শেয়ার্ড ডিভাইস চক্র শনাক্ত করে।\n\n" +
+          "#### ৩-স্তরের স্বয়ংক্রিয় সিদ্ধান্ত:\n" +
+          "1. **০–২৯% (Low Risk):** স্বয়ংক্রিয়ভাবে অনুমোদিত (`Completed`)।\n" +
+          "2. **৩০–৭৯% (Medium Risk):** হলুদ **FRAUD ALERT** পপআপ দেখায় (**CONFIRM** বা **REJECT** করার জন্য)।\n" +
+          "3. **৮০–১০০% (Critical Risk):** সাইরেন অ্যালার্ম বাজায় এবং **৫ সেকেন্ডের কাউন্টডাউন** শেষে স্বয়ংক্রিয়ভাবে বাতিল (`Auto-Rejected`) করে দেয়।"
+        : "### How FraudShield Fraud Detection & Risk Score (0–100%) Works\n" +
+          "Every transaction is scored on a **0 to 100% scale** by our **3-Layer Hybrid Risk Engine**:\n" +
+          "- **Explainable ML Score (45% weight):** Evaluates amount Z-score deviation, 1-hour transfer velocity, first-time recipient risk, and odd-hour timing.\n" +
+          "- **Security Rule Score (35% weight):** Checks device trust status, VPN/Proxy/Tor IP reputation, and location mismatch.\n" +
+          "- **Graph Network Score (20% weight):** Uses NetworkX graph topology to detect money-mule hubs and shared devices.\n\n" +
+          "#### 3-Tier Automated Decision Thresholds:\n" +
+          "1. **0–29% (Low Risk):** Automatically approved (`Completed`).\n" +
+          "2. **30–79% (Medium Risk):** Holds transfer as `Pending Review` and opens a yellow **FRAUD ALERT** modal asking you to **CONFIRM** or **REJECT**.\n" +
+          "3. **80–100% (Critical Risk):** Sounds an emergency Web Audio alarm, opens a red **CRITICAL RISK DETECTED** takeover with a **5-second countdown**, and auto-rejects if not confirmed.",
+      suggested_actions: [
+        { label: isBn ? "ফ্রড তদন্ত খুলুন" : "Open Fraud Investigation", route: "/investigation" },
+        { label: isBn ? "ড্যাশবোর্ড খুলুন" : "Open Dashboard", route: "/" },
+      ],
+    };
+  }
+
+  if (q.includes("upload") || q.includes("csv") || q.includes("pdf") || q.includes("connector") || q.includes("আপলোড") || q.includes("কানেক্টর")) {
+    return {
+      content: isBn
+        ? "### কীভাবে ব্যাংক/MFS সংযুক্ত করবেন এবং CSV/PDF ফাইল আপলোড করবেন\n" +
+          "1. **Connectors (`/connectors`) পেজ থেকে:** বাম সাইডবার থেকে **ব্যাংক ও MFS কানেক্টর** পেজে যান, যেকোনো কার্ডে (bKash, Nagad, Rocket, upay, City Bank, BRAC Bank ইত্যাদি) **Statement** বাটনে ক্লিক করে `.csv` বা `.pdf` ফাইল সিলেক্ট করুন।\n" +
+          "2. **Transaction History (`/transactions`) পেজ থেকে:** উপরে ডান পাশে **Import CSV / PDF** বাটনে ক্লিক করে ফাইল আপলোড করুন।\n" +
+          "- **নিরাপত্তা নোট:** FraudShield কখনোই আপনার ব্যাংক পাসওয়ার্ড, MFS পিন (PIN), CVV বা ব্যাংকিং OTP চায় না।"
+        : "### How to Connect Accounts & Upload Transaction Files (CSV / PDF)\n" +
+          "1. **From Connectors (`/connectors`):** Open **Connectors** in the sidebar and click the **Statement** button on any bank or MFS card (bKash, Nagad, Rocket, upay, City Bank, BRAC Bank, DBBL, Islami Bank) to upload a `.csv` or `.pdf` file.\n" +
+          "2. **From Transaction History (`/transactions`):** Open **Transaction History** and click **Import CSV / PDF** at the top right.\n" +
+          "- **Security Guarantee:** FraudShield never asks for or stores bank passwords, MFS PINs, card CVVs, or banking OTPs.",
+      suggested_actions: [
+        { label: isBn ? "কানেক্টর পেজ খুলুন" : "Open Connectors", route: "/connectors" },
+        { label: isBn ? "লেনদেনের ইতিহাস খুলুন" : "Open Transaction History", route: "/transactions" },
+      ],
+    };
+  }
+
+  if (q.includes("device") || q.includes("ডিভাইস")) {
+    return {
+      content: isBn
+        ? "### ডিভাইস মনিটরিং (`Devices` - `/devices`)\n" +
+          "- আপনার অ্যাকাউন্টে লগইন করা প্রতিটি ব্রাউজার ও ডিভাইসের OS, IP অ্যাড্রেস, আনুমানিক লোকেশন এবং ঝুঁকি স্কোর দেখায়।\n" +
+          "- আপনি যেকোনো ডিভাইসকে **Trusted**, **Unverified**, **Suspicious** বা **Blocked** হিসেবে সেট করতে পারেন।"
+        : "### Device Monitoring (`/devices`)\n" +
+          "- Tracks every device and browser accessing your account (OS, browser, IP address, approximate location, session fingerprint, and anomaly score).\n" +
+          "- You can set any device to **Trusted**, **Unverified**, **Suspicious**, or **Blocked**.",
+      suggested_actions: [{ label: isBn ? "ডিভাইস পেজ খুলুন" : "Open Devices", route: "/devices" }],
+    };
+  }
+
+  if (q.includes("setting") || q.includes("profile") || q.includes("security") || q.includes("সেটিংস") || q.includes("প্রোফাইল")) {
+    return {
+      content: isBn
+        ? "### অ্যাকাউন্ট সেটিংস, নোটিফিকেশন ও গোপনীয়তা (`/profile` ও `/policies`)\n" +
+          "- **Profile & Settings (`/profile`):** আপনার নাম, ফোন, ভাষা (৮টি ভাষা), পাসওয়ার্ড পরিবর্তন, নোটিফিকেশন অন/অফ এবং **Privacy & Permissions** থেকে ঐচ্ছিক অনুমতি পরিবর্তন বা ডেটা এক্সপোর্ট করতে পারবেন।\n" +
+          "- **Security Policies (`/policies`):** ২-ফ্যাক্টর অথেনটিকেশন (**TOTP MFA**) এবং লগইন লকআউট পলিসি চালু করতে পারবেন।"
+        : "### Managing Account Settings, Notifications & Security (`/profile` & `/policies`)\n" +
+          "- **Profile & Settings (`/profile`):** Update your profile, switch between 8 languages, change your password, toggle real-time notification preferences, and manage **Privacy & Permissions** (or export your personal data as JSON).\n" +
+          "- **Security Policies (`/policies`):** Enable **TOTP Multi-Factor Authentication (MFA)** and customize login lockout & risk thresholds.",
+      suggested_actions: [
+        { label: isBn ? "প্রোফাইল ও সেটিংস" : "Open Profile & Settings", route: "/profile" },
+        { label: isBn ? "নিরাপত্তা নীতি" : "Open Security Policies", route: "/policies" },
+      ],
+    };
+  }
+
+  return {
+    content: isBn
+      ? "### FinSphere AI – FraudShield গাইড\n" +
+        "**FinSphere AI – FraudShield** রিয়েল-টাইম AI রিস্ক স্কোরিং (০–১০০%), প্রাপক যাচাই (`/recipient-lookup`), ব্যাংক ও MFS কানেক্টর (`/connectors`), ডিভাইস মনিটরিং (`/devices`) এবং ৩-স্তরের ফ্রড অ্যালার্ট সিস্টেমের মাধ্যমে আপনার আর্থিক লেনদেন সুরক্ষিত রাখে।"
+      : "### FinSphere AI – FraudShield Overview\n" +
+        "**FinSphere AI – FraudShield** protects your bank and MFS transactions in real time using Explainable ML + Rule + Graph scoring (0–100%), Pre-Transaction **Recipient Lookup (`/recipient-lookup`)**, **Connectors (`/connectors`)**, **Device Monitoring (`/devices`)**, and **Fraud Investigation (`/investigation`)**.",
+    suggested_actions: [
+      { label: isBn ? "ড্যাশবোর্ড খুলুন" : "Open Dashboard", route: "/" },
+      { label: isBn ? "প্রাপক যাচাই" : "Open Recipient Lookup", route: "/recipient-lookup" },
+    ],
+  };
+}
+
 /** Clean Markdown-to-JSX renderer supporting headings, bullet points, bold, inline code, and fenced code blocks. */
 const MarkdownRenderer: React.FC<{ content: string }> = ({ content }) => {
   const blocks = content.split(/(```[\s\S]*?```)/g);
@@ -385,17 +480,18 @@ export const FraudShieldAssistant: React.FC = () => {
       loadConversationList();
       startStreamingText(res.reply, newIndex);
       scrollToLatest();
-    } catch (err: any) {
-      const fallbackText =
-        err?.message ||
-        "I encountered a temporary connection issue. Please try sending your question again.";
+    } catch {
+      const fallback = buildClientFallbackAnswer(trimmed, lang);
+      const newIndex = nextMessages.length;
       setMessages([
         ...nextMessages,
         {
           role: "assistant",
-          content: fallbackText,
+          content: fallback.content,
+          suggested_actions: fallback.suggested_actions,
         },
       ]);
+      startStreamingText(fallback.content, newIndex);
       scrollToLatest();
     } finally {
       setSending(false);

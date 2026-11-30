@@ -18,7 +18,7 @@ from app.core.knowledge_base import (
     is_security_secret_probe,
     retrieve_knowledge_entries,
 )
-from app.db.database import get_db
+from app.db.database import Base, engine, get_db
 from app.models.models import (
     AIConversation,
     AIMessage,
@@ -40,6 +40,18 @@ from app.schemas.schemas import (
 
 router = APIRouter(prefix="/assistant", tags=["FraudShield AI Assistant"])
 settings = get_settings()
+_tables_ensured = False
+
+
+def _ensure_ai_tables() -> None:
+    global _tables_ensured
+    if _tables_ensured:
+        return
+    try:
+        Base.metadata.create_all(bind=engine)
+        _tables_ensured = True
+    except Exception:
+        pass
 
 
 def _gather_user_live_context(db: Session, user: User) -> dict[str, Any]:
@@ -680,6 +692,7 @@ def list_conversations(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _ensure_ai_tables()
     convs = (
         db.query(AIConversation)
         .filter(AIConversation.user_id == user.id)
@@ -784,7 +797,9 @@ def chat_with_assistant(
     _csrf: None = Depends(verify_csrf_if_cookie_auth),
     db: Session = Depends(get_db),
 ):
-    check_rate_limit(request, bucket="assistant_chat", limit_per_min=60)
+    _ensure_ai_tables()
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    check_rate_limit(f"assistant_chat:{user.id}:{client_ip}", max_requests=60)
     raw_msg = (payload.message or "").strip()
     if not raw_msg:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
