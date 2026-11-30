@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { applyFullDocumentTranslation, PHRASE_TRANSLATIONS } from "../i18n/domTranslator";
 import { LangCode, SUPPORTED_LANGUAGES, TRANSLATIONS } from "../i18n/translations";
 import { api } from "../services/api";
 import { useAuth } from "./AuthContext";
@@ -30,17 +31,51 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = lang;
     document.documentElement.dir = meta.dir;
     localStorage.setItem("fs_lang", lang);
+
+    // Immediately translate all text nodes and placeholders across the entire page
+    applyFullDocumentTranslation(lang);
+
+    // Observe dynamic route transitions, modal popups, and async data renders
+    let rafId: number | null = null;
+    const observer = new MutationObserver(() => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        applyFullDocumentTranslation(lang);
+      });
+    });
+
+    if (document.body) {
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: false,
+      });
+    }
+
+    return () => {
+      observer.disconnect();
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, [lang, meta.dir]);
 
   useEffect(() => {
+    const saved = localStorage.getItem("fs_lang") as LangCode | null;
+    if (saved && TRANSLATIONS[saved]) {
+      if (lang !== saved) {
+        setLangState(saved);
+      }
+      return;
+    }
     if (user?.preferred_language && TRANSLATIONS[user.preferred_language as LangCode]) {
       setLangState(user.preferred_language as LangCode);
     }
   }, [user?.preferred_language]);
 
   const setLanguage = async (code: LangCode, persistToProfile = true) => {
-    setLangState(code);
     localStorage.setItem("fs_lang", code);
+    setLangState(code);
+    applyFullDocumentTranslation(code);
     if (user && persistToProfile) {
       try {
         await api.request("/api/v1/auth/profile", {
@@ -53,7 +88,11 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const t = (key: string) => TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || key;
+  const t = (key: string) =>
+    TRANSLATIONS[lang]?.[key] ||
+    (lang !== "en" && PHRASE_TRANSLATIONS[key]?.[lang]) ||
+    TRANSLATIONS.en[key] ||
+    key;
 
   const formatNumber = (n: number) => {
     try {

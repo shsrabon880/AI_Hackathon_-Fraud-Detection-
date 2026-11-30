@@ -251,7 +251,7 @@ export const LoginPage: React.FC = () => {
         setEmail(pendingEmail);
         setPassword("");
         setConfirmPassword("");
-        setNotice(res.message || "Email verified and account activated. Sign in with your email and password.");
+        setNotice(res.message || "Email verified and account activated. Log in with your email and password.");
       }, 2100);
     } catch (err: any) {
       setError(err.message || "Invalid or expired verification code.");
@@ -904,7 +904,7 @@ export const LoginPage: React.FC = () => {
                     ? t("reset_password_btn")
                     : t("send_reset_otp")
                   : mfaRequired
-                  ? "Verify MFA & Sign In"
+                  ? "Verify MFA & Log In"
                   : t("sign_in")}
               </button>
 
