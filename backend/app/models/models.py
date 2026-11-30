@@ -51,6 +51,7 @@ class User(Base):
     notification_pref = relationship("NotificationPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
     consent = relationship("UserConsent", back_populates="user", uselist=False, cascade="all, delete-orphan")
     consent_events = relationship("ConsentAuditEvent", back_populates="user", cascade="all, delete-orphan")
+    ai_conversations = relationship("AIConversation", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserSession(Base):
@@ -389,4 +390,40 @@ class ConsentAuditEvent(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
 
     user = relationship("User", back_populates="consent_events")
+
+
+class AIConversation(Base):
+    __tablename__ = "ai_conversations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(160), nullable=False, default="New Conversation")
+    language = Column(String(12), nullable=False, default="en")
+    last_topic = Column(String(80), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow, index=True)
+
+    user = relationship("User", back_populates="ai_conversations")
+    messages = relationship(
+        "AIMessage",
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        order_by="AIMessage.id.asc()",
+    )
+
+
+class AIMessage(Base):
+    __tablename__ = "ai_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("ai_conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = Column(String(24), nullable=False)  # user | assistant
+    content = Column(Text, nullable=False)
+    topic = Column(String(80), nullable=True)
+    suggested_actions_json = Column(Text, nullable=False, default="[]")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+    conversation = relationship("AIConversation", back_populates="messages")
+
 

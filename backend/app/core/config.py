@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     GOOGLE_MAPS_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
 

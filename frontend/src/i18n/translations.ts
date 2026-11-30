@@ -160,6 +160,17 @@ const EN: TranslationDict = {
   priv_saved_notice: "Your privacy & permission settings have been updated and logged.",
   priv_withdrawn_notice: "All optional permissions have been withdrawn. Optional data collection has been stopped.",
   priv_exported_notice: "Personal data and consent audit archive downloaded.",
+
+  // ChatGPT-Like FraudShield AI Assistant
+  ai_welcome_msg: "Hello! I am your FraudShield AI Assistant. I can answer general questions, explain every feature of this website, help you navigate the dashboard, and analyze authorized fraud detection information. How can I help you today?",
+  ai_new_chat: "New Chat",
+  ai_history: "Chat History",
+  ai_clear_all: "Clear All",
+  ai_copy: "Copy",
+  ai_copied: "Copied",
+  ai_regenerate: "Regenerate",
+  ai_stop: "Stop Generating",
+  ai_placeholder: "Ask anything about FraudShield, your transactions, or general questions...",
 };
 
 const BN: TranslationDict = {
@@ -297,6 +308,16 @@ const BN: TranslationDict = {
   priv_saved_notice: "আপনার গোপনীয়তা ও অনুমতি সেটিংস আপডেট ও লগ করা হয়েছে।",
   priv_withdrawn_notice: "সব ঐচ্ছিক অনুমতি প্রত্যাহার করা হয়েছে এবং সংশ্লিষ্ট তথ্য সংগ্রহ বন্ধ করা হয়েছে।",
   priv_exported_notice: "আপনার ব্যক্তিগত তথ্য ও সম্মতির অডিট ফাইল ডাউনলোড হয়েছে।",
+
+  ai_welcome_msg: "হ্যালো! আমি আপনার FraudShield AI Assistant। আমি যেকোনো সাধারণ প্রশ্নের উত্তর দিতে পারি, এই ওয়েবসাইটের প্রতিটি ফিচার বুঝিয়ে দিতে পারি, ড্যাশবোর্ড নেভিগেট করতে সাহায্য করতে পারি এবং আপনার লেনদেনের ঝুঁকি বিশ্লেষণ করতে পারি। আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
+  ai_new_chat: "নতুন চ্যাট",
+  ai_history: "চ্যাট হিস্ট্রি",
+  ai_clear_all: "সব মুছুন",
+  ai_copy: "কপি",
+  ai_copied: "কপি হয়েছে",
+  ai_regenerate: "পুনরায় তৈরি করুন",
+  ai_stop: "থামান",
+  ai_placeholder: "FraudShield, আপনার লেনদেন বা যেকোনো প্রশ্ন বাংলা বা ইংরেজিতে লিখুন...",
 };
 
 const ZH: TranslationDict = {

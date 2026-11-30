@@ -154,7 +154,19 @@ class TierDecisionRequest(BaseModel):
 
 
 class AssistantChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=1000)
+    message: str = Field(..., min_length=1, max_length=4000)
+    conversation_id: Optional[int] = None
+    language: Optional[str] = Field(default="en", pattern=SUPPORTED_LANG_PATTERN)
+    regenerate: bool = False
+
+
+class AssistantConversationCreateRequest(BaseModel):
+    title: Optional[str] = Field(default="New Conversation", max_length=160)
+    language: Optional[str] = Field(default="en", pattern=SUPPORTED_LANG_PATTERN)
+
+
+class AssistantConversationRenameRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=160)
 
 
 # ---------- Devices ----------
