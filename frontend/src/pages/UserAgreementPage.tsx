@@ -225,12 +225,8 @@ export const UserAgreementPage: React.FC = () => {
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#18223a] bg-[#080d1a]/95 backdrop-blur px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#0b1326] border border-amber-500/40 overflow-hidden flex items-center justify-center shrink-0">
-            <img
-              src="/logos/fraudshield_logo.jpg"
-              alt="FraudShield"
-              className="w-full h-full object-cover"
-            />
+          <div className="w-10 h-10 rounded-xl bg-[#2e2259] border border-[#5b43b8]/50 flex items-center justify-center shrink-0">
+            <Cpu className="w-5 h-5 text-[#a78bfa]" />
           </div>
           <div>
             <div className="text-sm font-bold text-white tracking-tight">
