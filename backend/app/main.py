@@ -12,6 +12,7 @@ from app.api.v1 import (
     assistant,
     auth,
     connectors,
+    consents,
     dashboard,
     devices,
     intelligence,
@@ -132,3 +133,4 @@ app.include_router(sessions.router, prefix=API_PREFIX)
 app.include_router(intelligence.router, prefix=API_PREFIX)
 app.include_router(recipient_intel.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
+app.include_router(consents.router, prefix=API_PREFIX)

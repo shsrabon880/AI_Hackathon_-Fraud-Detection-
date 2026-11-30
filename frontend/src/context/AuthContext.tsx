@@ -14,6 +14,9 @@ export interface AuthUser {
   email_verified?: boolean;
   mfa_enabled: boolean;
   connected_accounts_count: number;
+  agreement_required?: boolean;
+  agreement_version?: string;
+  policy_version?: string;
   created_at: string;
   last_login_at: string | null;
 }

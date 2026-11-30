@@ -49,6 +49,8 @@ class User(Base):
     password_reset_otps = relationship("PasswordResetOTP", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
     notification_pref = relationship("NotificationPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    consent = relationship("UserConsent", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    consent_events = relationship("ConsentAuditEvent", back_populates="user", cascade="all, delete-orphan")
 
 
 class UserSession(Base):
@@ -346,3 +348,45 @@ class NotificationPreference(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
     user = relationship("User", back_populates="notification_pref")
+
+
+class UserConsent(Base):
+    __tablename__ = "user_consents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    agreement_version = Column(String(24), nullable=False, default="1.0.0")
+    policy_version = Column(String(24), nullable=False, default="2026.11")
+    mandatory_terms_accepted = Column(Boolean, nullable=False, default=False)
+    privacy_policy_acknowledged = Column(Boolean, nullable=False, default=False)
+    data_processing_understood = Column(Boolean, nullable=False, default=False)
+    # Optional granular permissions (never auto-enabled without user choice)
+    bank_mfs_connection_allowed = Column(Boolean, nullable=False, default=False)
+    notification_access_allowed = Column(Boolean, nullable=False, default=False)
+    device_security_monitoring_allowed = Column(Boolean, nullable=False, default=False)
+    location_access_allowed = Column(Boolean, nullable=False, default=False)
+    transaction_analysis_allowed = Column(Boolean, nullable=False, default=False)
+    selected_language = Column(String(12), nullable=False, default="en")
+    status = Column(String(24), nullable=False, default="pending")  # pending | accepted | declined | withdrawn
+    accepted_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+    user = relationship("User", back_populates="consent")
+
+
+class ConsentAuditEvent(Base):
+    __tablename__ = "consent_audit_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type = Column(String(48), nullable=False, index=True)  # ACCEPTED | DECLINED | PERMISSION_UPDATED | PERMISSION_WITHDRAWN | VERSION_RENEWED | DATA_EXPORT
+    agreement_version = Column(String(24), nullable=False, default="1.0.0")
+    policy_version = Column(String(24), nullable=False, default="2026.11")
+    selected_language = Column(String(12), nullable=False, default="en")
+    status = Column(String(24), nullable=False, default="accepted")
+    permissions_snapshot_json = Column(Text, nullable=False, default="{}")
+    notes = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+    user = relationship("User", back_populates="consent_events")
+

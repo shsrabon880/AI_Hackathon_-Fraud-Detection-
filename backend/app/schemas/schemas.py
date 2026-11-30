@@ -105,6 +105,9 @@ class UserOut(BaseModel):
     email_verified: bool = True
     mfa_enabled: bool
     connected_accounts_count: int = 0
+    agreement_required: bool = True
+    agreement_version: str = "1.0.0"
+    policy_version: str = "2026.11"
     created_at: datetime
     last_login_at: Optional[datetime] = None
 
@@ -188,3 +191,29 @@ class NotificationPreferenceUpdate(BaseModel):
     suspicious_login: Optional[bool] = None
     tx_review: Optional[bool] = None
     email_notifications: Optional[bool] = None
+
+
+# ---------- User Agreement & Permission Consent ----------
+class ConsentSubmitRequest(BaseModel):
+    mandatory_terms_accepted: bool
+    privacy_policy_acknowledged: bool
+    data_processing_understood: bool
+    bank_mfs_connection_allowed: bool = False
+    notification_access_allowed: bool = False
+    device_security_monitoring_allowed: bool = False
+    location_access_allowed: bool = False
+    transaction_analysis_allowed: bool = False
+    selected_language: str = Field(default="en", pattern=SUPPORTED_LANG_PATTERN)
+    agreement_version: Optional[str] = Field(default=None, max_length=24)
+    policy_version: Optional[str] = Field(default=None, max_length=24)
+
+
+class ConsentPermissionsUpdateRequest(BaseModel):
+    bank_mfs_connection_allowed: Optional[bool] = None
+    notification_access_allowed: Optional[bool] = None
+    device_security_monitoring_allowed: Optional[bool] = None
+    location_access_allowed: Optional[bool] = None
+    transaction_analysis_allowed: Optional[bool] = None
+    selected_language: Optional[str] = Field(default=None, pattern=SUPPORTED_LANG_PATTERN)
+    notes: Optional[str] = Field(default=None, max_length=255)
+

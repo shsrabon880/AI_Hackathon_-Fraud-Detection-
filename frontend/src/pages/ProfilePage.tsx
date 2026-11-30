@@ -1,9 +1,28 @@
 import React, { useEffect, useState } from "react";
-import { Bell, Globe, KeyRound, ShieldAlert, Trash2, UserCheck } from "lucide-react";
+import {
+  Bell,
+  CheckCircle2,
+  Download,
+  FileText,
+  Globe,
+  History,
+  KeyRound,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
 import { api } from "../services/api";
+import {
+  AGREEMENT_SECTIONS_KEYS,
+  OPTIONAL_PERMISSION_CARDS,
+  OptionalPermissionsState,
+} from "./UserAgreementPage";
 
 export const ProfilePage: React.FC = () => {
   const { user, refreshUser, logout } = useAuth();
@@ -20,8 +39,43 @@ export const ProfilePage: React.FC = () => {
 
   const [deletePassword, setDeletePassword] = useState("");
   const [prefs, setPrefs] = useState<Record<string, boolean> | null>(null);
+  const [consentInfo, setConsentInfo] = useState<any | null>(null);
+  const [permissions, setPermissions] = useState<OptionalPermissionsState>({
+    bank_mfs_connection_allowed: false,
+    device_security_monitoring_allowed: false,
+    notification_access_allowed: false,
+    location_access_allowed: false,
+    transaction_analysis_allowed: false,
+  });
+  const [consentHistory, setConsentHistory] = useState<any[]>([]);
+  const [showFullAgreements, setShowFullAgreements] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const loadConsentData = () => {
+    api
+      .request<any>("/api/v1/consents/me")
+      .then((data) => {
+        setConsentInfo(data);
+        if (data?.permissions) {
+          setPermissions({
+            bank_mfs_connection_allowed: Boolean(data.permissions.bank_mfs_connection_allowed),
+            device_security_monitoring_allowed: Boolean(
+              data.permissions.device_security_monitoring_allowed
+            ),
+            notification_access_allowed: Boolean(data.permissions.notification_access_allowed),
+            location_access_allowed: Boolean(data.permissions.location_access_allowed),
+            transaction_analysis_allowed: Boolean(data.permissions.transaction_analysis_allowed),
+          });
+        }
+      })
+      .catch(() => null);
+
+    api
+      .request<any[]>("/api/v1/consents/history")
+      .then((items) => setConsentHistory(items || []))
+      .catch(() => null);
+  };
 
   useEffect(() => {
     if (user) {
@@ -34,6 +88,7 @@ export const ProfilePage: React.FC = () => {
       .request<Record<string, boolean>>("/api/v1/notifications/preferences")
       .then(setPrefs)
       .catch(() => null);
+    loadConsentData();
   }, [user]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -110,6 +165,92 @@ export const ProfilePage: React.FC = () => {
       await logout();
     } catch (err: any) {
       setError(err.message || "Account deletion failed.");
+    }
+  };
+
+  const handleToggleConsentPermission = async (
+    key: keyof OptionalPermissionsState,
+    allowed: boolean
+  ) => {
+    setError(null);
+    setNotice(null);
+    const next = { ...permissions, [key]: allowed };
+    setPermissions(next);
+
+    if (
+      key === "notification_access_allowed" &&
+      allowed &&
+      typeof window !== "undefined" &&
+      "Notification" in window &&
+      Notification.permission === "default"
+    ) {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // Ignore browser notification prompt errors
+      }
+    }
+
+    try {
+      const updated = await api.request<any>("/api/v1/consents/permissions", {
+        method: "PUT",
+        body: JSON.stringify({
+          [key]: allowed,
+          selected_language: lang,
+        }),
+      });
+      setConsentInfo(updated);
+      loadConsentData();
+      await refreshUser();
+      setNotice(t("priv_saved_notice"));
+    } catch (err: any) {
+      setError(err.message || "Failed to update permission.");
+    }
+  };
+
+  const handleWithdrawAllOptionalConsent = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await api.request<any>("/api/v1/consents/withdraw-all", {
+        method: "POST",
+      });
+      setConsentInfo(updated);
+      setPermissions({
+        bank_mfs_connection_allowed: false,
+        device_security_monitoring_allowed: false,
+        notification_access_allowed: false,
+        location_access_allowed: false,
+        transaction_analysis_allowed: false,
+      });
+      loadConsentData();
+      await refreshUser();
+      setNotice(t("priv_withdrawn_notice"));
+    } catch (err: any) {
+      setError(err.message || "Failed to withdraw optional permissions.");
+    }
+  };
+
+  const handleExportPersonalData = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      const bundle = await api.request<any>("/api/v1/consents/export-data");
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fraudshield-personal-data-${user?.user_code || "export"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      loadConsentData();
+      setNotice(t("priv_exported_notice"));
+    } catch (err: any) {
+      setError(err.message || "Failed to export personal data.");
     }
   };
 
@@ -331,6 +472,187 @@ export const ProfilePage: React.FC = () => {
             <span>{t("delete_account")}</span>
           </button>
         </form>
+      </div>
+
+      {/* Dashboard -> Settings -> Privacy & Permissions (User Consent Management) */}
+      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 space-y-5 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#18223a] pb-4">
+          <div>
+            <div className="font-bold text-white text-sm uppercase tracking-wider flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>{t("priv_tab_title")}</span>
+            </div>
+            <p className="text-slate-400 mt-1 leading-relaxed">{t("priv_tab_sub")}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{t("priv_status_accepted")}</span>
+            </span>
+            <span className="px-2.5 py-1 rounded bg-[#080d1a] border border-[#1a243d] text-slate-300 font-mono">
+              v{consentInfo?.agreement_version || "1.0.0"} • {consentInfo?.policy_version || "2026.11"}
+            </span>
+          </div>
+        </div>
+
+        {/* Action Toolbar: Review Agreements, Export Personal Data, Withdraw Optional Permissions */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFullAgreements((v) => !v)}
+              className="px-3.5 py-2 rounded-lg bg-[#141d33] hover:bg-[#1c2846] border border-[#26365c] text-purple-200 font-semibold inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5 text-purple-400" />
+              <span>
+                {showFullAgreements ? t("priv_hide_agreements") : t("priv_view_agreements")}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportPersonalData}
+              className="px-3.5 py-2 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 font-semibold inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{t("priv_export_data")}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleWithdrawAllOptionalConsent}
+            className="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 font-semibold inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{t("priv_withdraw_all")}</span>
+          </button>
+        </div>
+
+        {/* Expandable Full Terms & Privacy Policy Viewer */}
+        {showFullAgreements && (
+          <div className="rounded-xl bg-[#080d1a] border border-[#1a243d] p-4 space-y-3 max-h-96 overflow-y-auto">
+            {AGREEMENT_SECTIONS_KEYS.map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <div
+                  key={sec.id}
+                  className="p-3 rounded-lg bg-[#0b1222] border border-[#18223a] space-y-1"
+                >
+                  <div className="font-bold text-white flex items-center gap-2">
+                    <Icon className="w-3.5 h-3.5 text-purple-400" />
+                    <span>{t(sec.titleKey)}</span>
+                  </div>
+                  <p className="text-slate-300 leading-relaxed">{t(sec.bodyKey)}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Granular Optional Permission Controls */}
+        <div className="space-y-2.5">
+          {OPTIONAL_PERMISSION_CARDS.map((card) => {
+            const Icon = card.icon;
+            const isAllowed = permissions[card.key];
+            return (
+              <div
+                key={card.key}
+                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  isAllowed
+                    ? "bg-emerald-950/15 border-emerald-500/40"
+                    : "bg-[#080d1a] border-[#1a243d]"
+                }`}
+              >
+                <div className="space-y-1 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Icon
+                      className={`w-4 h-4 ${isAllowed ? "text-emerald-400" : "text-purple-400"}`}
+                    />
+                    <span className="font-bold text-white">{t(card.titleKey)}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        isAllowed
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                          : "bg-slate-800 text-slate-400 border border-slate-700"
+                      }`}
+                    >
+                      {isAllowed ? t("agr_perm_allowed_status") : t("agr_perm_declined_status")}
+                    </span>
+                  </div>
+                  <p className="text-slate-400 leading-relaxed">{t(card.descKey)}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleConsentPermission(card.key, true)}
+                    className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1 transition-all ${
+                      isAllowed
+                        ? "bg-emerald-600 text-white"
+                        : "bg-[#11192e] text-slate-300 hover:text-white border border-[#223052]"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{t("agr_perm_allow")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleConsentPermission(card.key, false)}
+                    className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1 transition-all ${
+                      !isAllowed
+                        ? "bg-slate-700 text-white border border-slate-500/50"
+                        : "bg-[#11192e] text-slate-400 hover:text-white border border-[#223052]"
+                    }`}
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>{t("agr_perm_decline")}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Consent Audit History */}
+        <div className="pt-3 border-t border-[#18223a] space-y-2.5">
+          <div className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <History className="w-4 h-4 text-purple-400" />
+            <span>{t("priv_history_title")}</span>
+          </div>
+
+          {consentHistory.length === 0 ? (
+            <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d] text-slate-400">
+              {t("priv_history_empty")}
+            </div>
+          ) : (
+            <div className="max-h-56 overflow-y-auto space-y-2">
+              {consentHistory.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300 font-mono font-bold text-[11px]">
+                        {item.event_type}
+                      </span>
+                      <span className="text-slate-300 font-mono text-[11px]">
+                        v{item.agreement_version} • Policy {item.policy_version} • Lang:{" "}
+                        {String(item.selected_language || "en").toUpperCase()}
+                      </span>
+                    </div>
+                    {item.notes && <div className="text-slate-400">{item.notes}</div>}
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-500 shrink-0">
+                    {item.created_at ? new Date(item.created_at).toLocaleString() : ""}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

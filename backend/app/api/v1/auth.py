@@ -14,6 +14,11 @@ from app.api.deps import (
     verify_csrf_if_cookie_auth,
     write_audit_log,
 )
+from app.api.v1.consents import (
+    CURRENT_AGREEMENT_VERSION,
+    CURRENT_POLICY_VERSION,
+    is_agreement_required_for_user,
+)
 from app.api.v1.notifications import emit_notification
 from app.core.config import get_settings
 from app.core.email_service import (
@@ -79,6 +84,7 @@ def _serialize_user(db: Session, user: User) -> UserOut:
         .filter(Connector.user_id == user.id, Connector.connection_status == "Connected")
         .count()
     )
+    agreement_req = is_agreement_required_for_user(db, user)
     return UserOut(
         id=user.id,
         user_code=user.user_code,
@@ -92,6 +98,9 @@ def _serialize_user(db: Session, user: User) -> UserOut:
         email_verified=bool(getattr(user, "email_verified", True)),
         mfa_enabled=user.mfa_enabled,
         connected_accounts_count=conn_count,
+        agreement_required=agreement_req,
+        agreement_version=CURRENT_AGREEMENT_VERSION,
+        policy_version=CURRENT_POLICY_VERSION,
         created_at=user.created_at,
         last_login_at=user.last_login_at,
     )

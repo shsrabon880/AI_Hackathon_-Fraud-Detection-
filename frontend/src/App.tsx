@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { RiskDecisionProvider } from "./context/RiskDecisionContext";
 import { LoginPage } from "./pages/LoginPage";
+import { UserAgreementPage } from "./pages/UserAgreementPage";
 
 // Route-based code splitting for fast initial load & mobile performance
 const DashboardPage = lazy(() =>
@@ -75,6 +76,10 @@ const ProtectedShell: React.FC = () => {
 
   if (!user) {
     return <LoginPage />;
+  }
+
+  if (user.agreement_required) {
+    return <UserAgreementPage />;
   }
 
   return (
