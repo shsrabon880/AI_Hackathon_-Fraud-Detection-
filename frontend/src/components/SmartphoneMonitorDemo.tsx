@@ -132,7 +132,7 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
 
   return (
     <div
-      className="relative mx-auto select-none flex flex-col items-center"
+      className="fs-keep-dark relative mx-auto select-none flex flex-col items-center"
       aria-label="Simulated FinSphere AI smartphone fraud alert and transaction notification monitor"
     >
       {/* Ambient backdrop glow matching active stage */}

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { SmartphoneMonitorDemo } from "../components/SmartphoneMonitorDemo";
+import { ThemeToggleButton } from "../components/ThemeToggleButton";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
@@ -308,6 +309,9 @@ export const LoginPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2 fs-focus-group">
+            <div className="fs-focus-nav rounded-lg">
+              <ThemeToggleButton />
+            </div>
             <div className="fs-focus-nav rounded-lg">
               <LanguageSelector compact />
             </div>

@@ -312,3 +312,78 @@
   }
 }
 
+/* ============================================================================
+   FinSphere AI – Clean Light Mode Surface Theme (toggled via Top Theme Switch)
+   Preserves readability, accent buttons, and dark smartphone chassis (.fs-keep-dark)
+   ============================================================================ */
+html[data-theme="light"] body {
+  background-color: #f3f6fc;
+  color: #0f172a;
+}
+
+/* Page & shell backgrounds */
+html[data-theme="light"] .bg-\[\#060913\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: #f3f6fc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .bg-\[\#080c17\]\/85,
+html[data-theme="light"] .bg-\[\#080c17\]\/75 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: #dbe3f0 !important;
+}
+
+/* Cards, panels & elevated containers */
+html[data-theme="light"] .bg-\[\#0d1322\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0d1322\]\/90:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: #ffffff !important;
+  border-color: #d6e0ee !important;
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.10) !important;
+}
+
+html[data-theme="light"] .bg-\[\#080d1a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080c17\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#101729\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#141c30\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Subtle header & card borders */
+html[data-theme="light"] .border-\[\#1d2842\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1e2a45\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1a2238\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1a243d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#253152\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  border-color: #cbd5e1 !important;
+}
+
+/* Readable dark slate typography inside light mode */
+html[data-theme="light"] .text-white:not(.fs-keep-dark):not(.fs-keep-dark *):not([class*="bg-[#4c3599]"]):not([class*="bg-[#2e2259]"]):not([class*="bg-[#1a1635]"]):not(.bg-indigo-600):not(.bg-red-600):not(.bg-emerald-600),
+html[data-theme="light"] .text-slate-100:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-slate-200:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .text-slate-300:not(.fs-keep-dark):not(.fs-keep-dark *):not([class*="bg-[#4c3599]"]),
+html[data-theme="light"] .text-slate-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #475569 !important;
+}
+
+/* Gradient signature footer box in Auth Card */
+html[data-theme="light"] .from-\[\#0a1020\] {
+  background-image: none !important;
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .from-\[\#0a1020\] .text-transparent {
+  color: #4338ca !important;
+  -webkit-text-fill-color: #4338ca !important;
+}
+
+html[data-theme="light"] input::placeholder {
+  color: #64748b;
+}
+

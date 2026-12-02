@@ -4,9 +4,11 @@ import { FraudShieldAssistant } from "./components/FraudShieldAssistant";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { Sidebar } from "./components/Sidebar";
+import { ThemeToggleButton } from "./components/ThemeToggleButton";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { RiskDecisionProvider } from "./context/RiskDecisionContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { LoginPage } from "./pages/LoginPage";
 import { UserAgreementPage } from "./pages/UserAgreementPage";
 
@@ -94,6 +96,9 @@ const ProtectedShell: React.FC = () => {
             </span>
             <div className="flex items-center gap-3 fs-focus-group">
               <div className="fs-focus-nav rounded-lg">
+                <ThemeToggleButton />
+              </div>
+              <div className="fs-focus-nav rounded-lg">
                 <LanguageSelector compact />
               </div>
               <div className="fs-focus-nav rounded-lg">
@@ -134,11 +139,13 @@ const ProtectedShell: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <LanguageProvider>
-          <ProtectedShell />
-        </LanguageProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <ProtectedShell />
+          </LanguageProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 };
