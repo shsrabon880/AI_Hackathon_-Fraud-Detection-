@@ -97,3 +97,79 @@
   animation: otp-digit-pop 0.22s ease-out;
 }
 
+/* Smartphone sequential Fraud Alert & Transaction Notification animations */
+@keyframes fs-alert-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fs-alert-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+}
+
+@keyframes fs-red-glow {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.35), inset 0 0 16px rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(239, 68, 68, 0.65), inset 0 0 24px rgba(239, 68, 68, 0.22);
+    border-color: rgba(248, 113, 113, 0.95);
+  }
+}
+
+@keyframes fs-notif-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-115%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fs-notif-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-118%);
+  }
+}
+
+.animate-fs-alert-in {
+  animation: fs-alert-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fs-alert-out {
+  animation: fs-alert-out 0.4s ease-in forwards;
+}
+
+.animate-fs-red-glow {
+  animation: fs-red-glow 1.5s ease-in-out infinite;
+}
+
+.animate-fs-notif-in {
+  animation: fs-notif-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fs-notif-out {
+  animation: fs-notif-out 0.4s ease-in forwards;
+}
+

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -13,27 +12,14 @@ import {
   Mail,
   Phone,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
   User,
-  Volume2,
 } from "lucide-react";
-import { InstitutionLogo } from "../components/InstitutionLogo";
 import { LanguageSelector } from "../components/LanguageSelector";
+import { SmartphoneMonitorDemo } from "../components/SmartphoneMonitorDemo";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
-
-const SUPPORTED_SHOWCASE = [
-  { code: "bkash", name: "bKash" },
-  { code: "nagad", name: "Nagad" },
-  { code: "rocket", name: "Rocket" },
-  { code: "upay", name: "upay" },
-  { code: "city_bank", name: "City Bank" },
-  { code: "brac_bank", name: "BRAC Bank" },
-  { code: "dbbl", name: "Dutch-Bangla Bank" },
-  { code: "islami_bank", name: "Islami Bank" },
-];
 
 export const LoginPage: React.FC = () => {
   const { login, register, verifySignupOtp, resendSignupOtp, forgotPassword, resetPassword } = useAuth();
@@ -301,20 +287,20 @@ export const LoginPage: React.FC = () => {
 
           <nav className="hidden lg:flex items-center gap-2 text-xs text-slate-300">
             <a
-              href="#tiers-showcase"
+              href="#live-mobile-monitor"
               className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
             >
               3-Tier Risk Engine
             </a>
             <a
-              href="#tiers-showcase"
+              href="#live-mobile-monitor"
               className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors flex items-center gap-1.5"
             >
               <FileSearch className="w-3.5 h-3.5 text-purple-400" />
               <span>{t("nav_lookup")}</span>
             </a>
             <a
-              href="#institutions-showcase"
+              href="#live-mobile-monitor"
               className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
             >
               {t("nav_connectors")}
@@ -346,110 +332,22 @@ export const LoginPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Hero & Auth Split Grid */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-5 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Left: Hero Showcase + 3-Tier Engine + Official Logos */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-[11px] font-semibold uppercase tracking-wider text-red-300">
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
-            <span>{t("tagline")}</span>
+      {/* Main Split: Live Smartphone Monitor + Auth Portal */}
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-5 lg:py-6 flex items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left: Headline + Continuous Sequential Smartphone Fraud Alert & Transaction Notification Interface */}
+          <div id="live-mobile-monitor" className="lg:col-span-6 flex flex-col items-center space-y-5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight text-center max-w-lg">
+              {t("hero_title")}
+            </h1>
+            <SmartphoneMonitorDemo />
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
-            {t("hero_title")}
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-            {t("hero_subtitle")}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openAuthMode("login")}
-              className="px-5 py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-white text-xs font-bold flex items-center gap-2 shadow-lg transition-colors"
-            >
-              <span>{t("sign_in")}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => openAuthMode("register")}
-              className="px-5 py-2.5 rounded-lg bg-[#0d1322] hover:bg-[#141c32] border border-[#2a385c] text-slate-200 text-xs font-semibold transition-colors"
-            >
-              {t("sign_up")}
-            </button>
-          </div>
-
-          {/* 3-Tier Visual Cards */}
-          <div id="tiers-showcase" className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="bg-[#0d1322]/90 border border-emerald-500/35 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  0–29% {t("risk_low")}
-                </span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div className="text-sm font-bold text-white">Normal Flow</div>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Safe transfers proceed cleanly without blocking alerts.
-              </p>
-            </div>
-
-            <div className="bg-[#0d1322]/90 border border-orange-500/40 rounded-xl p-4 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
-                  30–79% {t("risk_medium")}
-                </span>
-                <AlertTriangle className="w-4 h-4 text-orange-400" />
-              </div>
-              <div className="text-sm font-bold text-white">Confirm / Reject</div>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Interactive FRAUD ALERT requires explicit Confirm or Reject.
-              </p>
-            </div>
-
-            <div className="bg-[#180d14]/95 border border-red-500/50 rounded-xl p-4 space-y-1.5 shadow-[0_0_24px_rgba(239,68,68,0.12)]">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-red-400">
-                  80–100% {t("risk_critical")}
-                </span>
-                <Volume2 className="w-4 h-4 text-red-400 animate-pulse" />
-              </div>
-              <div className="text-sm font-bold text-white">5s Auto-Reject + Alarm</div>
-              <p className="text-[11px] text-slate-300 leading-snug">
-                Backend auto-rejection + 5-second critical takeover &amp; alarm.
-              </p>
-            </div>
-          </div>
-
-          {/* Official Bangladesh Institutions Showcase */}
-          <div id="institutions-showcase" className="pt-2 space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              {t("nav_connectors")}
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {SUPPORTED_SHOWCASE.map((inst) => (
-                <div
-                  key={inst.code}
-                  title={inst.name}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-[#0d1322] border border-[#1d2842]"
-                >
-                  <InstitutionLogo code={inst.code} name={inst.name} />
-                  <span className="text-[11px] font-medium text-slate-300 pr-1 hidden sm:inline">
-                    {inst.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Email Authentication Portal */}
-        <div
-          ref={authCardRef}
-          className="lg:col-span-5 w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl"
-        >
+          {/* Right: Email Authentication Portal */}
+          <div
+            ref={authCardRef}
+            className="lg:col-span-6 w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl"
+          >
           <div className="flex items-center justify-between gap-2 mb-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0">
@@ -927,6 +825,7 @@ export const LoginPage: React.FC = () => {
               </span>
             </div>
           </div>
+        </div>
         </div>
       </main>
     </div>
