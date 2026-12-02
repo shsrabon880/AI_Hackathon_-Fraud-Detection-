@@ -545,4 +545,39 @@ html[data-theme="light"] .fs-welcome-pill {
   }
 }
 
+/* Continuous Risk-Reactive Radar & Waveform Animations */
+@keyframes fs-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fs-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.fs-radar-sweep {
+  animation: fs-radar-spin var(--fs-radar-speed, 4s) linear infinite;
+}
+
+.fs-radar-ring-rev {
+  animation: fs-radar-spin 11s linear infinite reverse;
+}
+
+.fs-wave-bar {
+  transform-origin: bottom;
+  animation: fs-wave-bar var(--fs-wave-speed, 1.1s) ease-in-out infinite;
+  animation-delay: var(--fs-wave-delay, 0ms);
+}
+
 

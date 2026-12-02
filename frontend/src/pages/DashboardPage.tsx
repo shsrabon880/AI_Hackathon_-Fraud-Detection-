@@ -216,7 +216,7 @@ export const DashboardPage: React.FC = () => {
         {/* Left Hero Card */}
         <div
           style={{ "--fs-stagger": 2 } as React.CSSProperties}
-          className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 fs-focus-item fs-focus-critical fs-bento-enter"
+          className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 fs-focus-item fs-focus-critical fs-bento-enter"
         >
           {/* Large Red Shield with Magnifying Glass + Exclamation */}
           <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
@@ -244,26 +244,113 @@ export const DashboardPage: React.FC = () => {
             <h1 className="text-3xl font-bold tracking-tight text-white">Fraud Detection</h1>
 
             {/* Inline 3-metric bar */}
-            <div className="mt-4 inline-grid grid-cols-3 gap-5 px-4 py-3 rounded-lg bg-[#080c17] border border-[#1b253d] whitespace-nowrap">
+            <div className="mt-4 inline-flex flex-wrap items-center gap-4 px-3.5 py-2.5 rounded-lg bg-[#080c17] border border-[#1b253d] max-w-full">
               <div>
                 <div className="text-[11px] text-slate-400 flex items-center gap-1">
                   <span>IP Address</span>
                 </div>
-                <div className="text-sm font-mono font-semibold text-blue-400 mt-0.5">
+                <div className="text-xs sm:text-sm font-mono font-semibold text-blue-400 mt-0.5">
                   {intel.ip_address}
                 </div>
               </div>
-              <div className="border-l border-[#1b253d] pl-5">
+              <div className="border-l border-[#1b253d] pl-4">
                 <div className="text-[11px] text-slate-400">Risk Score</div>
-                <div className={`text-sm font-bold mt-0.5 tabular-nums ${levelTextColor}`}>
+                <div className={`text-xs sm:text-sm font-bold mt-0.5 tabular-nums ${levelTextColor}`}>
                   {animatedHeroRisk} / 100
                 </div>
               </div>
-              <div className="border-l border-[#1b253d] pl-5">
+              <div className="border-l border-[#1b253d] pl-4">
                 <div className="text-[11px] text-slate-400">Risk Level</div>
-                <div className={`text-sm font-bold mt-0.5 ${levelTextColor}`}>
+                <div className={`text-xs sm:text-sm font-bold mt-0.5 ${levelTextColor}`}>
                   {intel.risk_level}
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right-side Continuous Risk-Reactive Telemetry Radar */}
+          <div
+            className={`hidden md:flex items-center gap-4 px-4 py-3 rounded-xl border shrink-0 transition-colors duration-300 ${
+              isHigh
+                ? "bg-red-950/20 border-red-500/35 shadow-[0_0_28px_rgba(239,68,68,0.14)]"
+                : "bg-[#080d1b]/90 border-indigo-500/30 shadow-[0_0_24px_rgba(99,102,241,0.12)]"
+            }`}
+          >
+            {/* Concentric Radar Sweep */}
+            <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <div
+                className={`absolute inset-0 rounded-full border ${
+                  isHigh ? "border-red-500/30" : "border-indigo-400/25"
+                }`}
+              />
+              <div
+                className={`absolute inset-2.5 rounded-full border border-dashed fs-radar-ring-rev ${
+                  isHigh ? "border-red-400/45" : "border-purple-400/40"
+                }`}
+              />
+              <div
+                style={
+                  {
+                    "--fs-radar-speed": isHigh ? "2.1s" : "4.2s",
+                    background: isHigh
+                      ? "conic-gradient(from 0deg, rgba(239,68,68,0.42) 0deg, rgba(239,68,68,0) 75deg, transparent 360deg)"
+                      : "conic-gradient(from 0deg, rgba(99,102,241,0.38) 0deg, rgba(99,102,241,0) 75deg, transparent 360deg)",
+                  } as React.CSSProperties
+                }
+                className="absolute inset-1 rounded-full fs-radar-sweep"
+              />
+              <div
+                className={`relative w-3 h-3 rounded-full ${
+                  isHigh
+                    ? "bg-red-500 shadow-[0_0_14px_#ef4444] animate-ping"
+                    : "bg-indigo-400 shadow-[0_0_12px_#818cf8] animate-pulse"
+                }`}
+              />
+              <div
+                className={`absolute w-2.5 h-2.5 rounded-full ${
+                  isHigh ? "bg-red-400" : "bg-indigo-300"
+                }`}
+              />
+            </div>
+
+            {/* Live Signal Waveform + Status */}
+            <div className="space-y-2 min-w-[96px]">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isHigh ? "bg-red-400 animate-ping" : "bg-indigo-400 animate-pulse"
+                  }`}
+                />
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider ${
+                    isHigh ? "text-red-300" : "text-indigo-300"
+                  }`}
+                >
+                  {isHigh ? "Critical" : "Normal"}
+                </span>
+              </div>
+
+              <div className="flex items-end gap-1 h-9">
+                {(isHigh
+                  ? [0.95, 0.6, 1, 0.75, 0.9, 0.55, 0.85]
+                  : [0.45, 0.7, 0.5, 0.8, 0.55, 0.65, 0.4]
+                ).map((h, i) => (
+                  <span
+                    key={i}
+                    style={
+                      {
+                        height: `${Math.round(h * 100)}%`,
+                        "--fs-wave-speed": isHigh ? `${0.62 + (i % 3) * 0.14}s` : `${1.15 + (i % 3) * 0.22}s`,
+                        "--fs-wave-delay": `${i * 85}ms`,
+                      } as React.CSSProperties
+                    }
+                    className={`w-1.5 rounded-full fs-wave-bar ${
+                      isHigh
+                        ? "bg-gradient-to-t from-red-600 to-rose-400"
+                        : "bg-gradient-to-t from-indigo-600 to-purple-400"
+                    }`}
+                  />
+                ))}
               </div>
             </div>
           </div>
