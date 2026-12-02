@@ -290,9 +290,19 @@ export const DashboardPage: React.FC = () => {
         {/* Location Panel with Google Maps */}
         <div className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300">
+            <div className="flex items-center gap-2.5 text-xs font-bold tracking-wider uppercase text-slate-300">
               <Globe className="w-4 h-4 text-blue-400" />
               <span>Location</span>
+              <div className="w-16 h-7 rounded-md overflow-hidden border border-blue-500/35 bg-[#060913] shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.2)]">
+                <video
+                  src="/videos/location_preview.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover pointer-events-none"
+                />
+              </div>
             </div>
             <span
               className="text-[11px] text-slate-400 flex items-center gap-1"

@@ -66,19 +66,25 @@ def is_agreement_required_for_user(db: Session, user: User) -> bool:
         consent = db.query(UserConsent).filter(UserConsent.user_id == user.id).first()
     except Exception:
         return False
-    if not consent:
-        return True
-    if consent.status != "accepted":
-        return True
-    if not (
+
+    if consent and consent.status == "accepted" and (
         consent.mandatory_terms_accepted
         and consent.privacy_policy_acknowledged
         and consent.data_processing_understood
     ):
-        return True
-    if consent.agreement_version != CURRENT_AGREEMENT_VERSION:
-        return True
-    return False
+        return False
+
+    # Show Terms & Conditions only on the user's first login (session_count <= 1).
+    # On 2nd or subsequent logins, never show the agreement gate again.
+    try:
+        from app.models.models import UserSession
+        session_count = db.query(UserSession).filter(UserSession.user_id == user.id).count()
+        if session_count >= 2:
+            return False
+    except Exception:
+        pass
+
+    return True
 
 
 def _serialize_consent(consent: UserConsent) -> dict:
