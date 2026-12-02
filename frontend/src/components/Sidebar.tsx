@@ -30,7 +30,7 @@ import { LanguageSelector } from "./LanguageSelector";
 import { NotificationCenter } from "./NotificationCenter";
 
 export const Sidebar: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, justLoggedIn } = useAuth();
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const [intelOpen, setIntelOpen] = useState(true);
@@ -60,7 +60,7 @@ export const Sidebar: React.FC = () => {
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1">
       <div className="space-y-1 fs-focus-group">
-      {primaryNav.map((item) => {
+      {primaryNav.map((item, idx) => {
         const Icon = item.icon;
         return (
           <NavLink
@@ -69,8 +69,11 @@ export const Sidebar: React.FC = () => {
             end={item.to === "/"}
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
+            style={{ "--fs-stagger": idx } as React.CSSProperties}
             className={({ isActive }) =>
-              `fs-focus-nav-side flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
+              `fs-focus-nav-side ${
+                justLoggedIn ? "fs-sidebar-item-enter" : ""
+              } flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
                 isActive
                   ? "bg-[#2e2259] text-[#c4b5fd] shadow-sm"
                   : "text-[#9490ad] hover:text-slate-100 hover:bg-[#1b1635]"
@@ -108,7 +111,7 @@ export const Sidebar: React.FC = () => {
 
         {(intelOpen || collapsed) && (
           <div className="mt-1 space-y-1 fs-focus-group">
-            {secondaryNav.map((item) => {
+            {secondaryNav.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -116,8 +119,11 @@ export const Sidebar: React.FC = () => {
                   to={item.to}
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
+                  style={{ "--fs-stagger": primaryNav.length + idx } as React.CSSProperties}
                   className={({ isActive }) =>
-                    `fs-focus-nav-side flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
+                    `fs-focus-nav-side ${
+                      justLoggedIn ? "fs-sidebar-item-enter" : ""
+                    } flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
                       isActive
                         ? "bg-[#2e2259] text-[#c4b5fd]"
                         : "text-[#8b86a6] hover:text-slate-100 hover:bg-[#1b1635]"
@@ -149,6 +155,8 @@ export const Sidebar: React.FC = () => {
       <aside
         className={`hidden md:flex ${
           collapsed ? "w-[74px]" : "w-[252px]"
+        } ${
+          justLoggedIn ? "fs-sidebar-enter" : ""
         } shrink-0 bg-[#120f24] border-e border-[#231d42] flex-col transition-all duration-200 select-none`}
       >
         <div className="h-16 px-4 flex items-center justify-between border-b border-[#211b3d]">

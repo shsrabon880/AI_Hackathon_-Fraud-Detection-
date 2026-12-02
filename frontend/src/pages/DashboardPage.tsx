@@ -66,6 +66,23 @@ const SUMMARY_ICONS: Record<string, React.ElementType> = {
   abuse_confidence: Crosshair,
 };
 
+function useCountUp(target: number, duration = 620): number {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
+
 export const DashboardPage: React.FC = () => {
   const { runQuickTest, triggerAlarmTest, lastUpdateTick } = useRiskDecision();
   const [selectedIp, setSelectedIp] = useState("103.21.244.0");
@@ -82,6 +99,10 @@ export const DashboardPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, [selectedIp, lastUpdateTick]);
 
+  const animatedMonitored = useCountUp(data?.user_summary.monitored_transactions ?? 0);
+  const animatedFlagged = useCountUp(data?.user_summary.high_risk_transactions ?? 0);
+  const animatedHeroRisk = useCountUp(data?.intel.risk_score ?? 0);
+
   const handleQuickTest = async (preset: "normal" | "critical") => {
     setTestingPreset(preset);
     try {
@@ -92,7 +113,21 @@ export const DashboardPage: React.FC = () => {
   };
 
   if (loading && !data) {
-    return <div className="p-8 text-slate-400 text-sm">Loading FraudShield telemetry...</div>;
+    return (
+      <div className="space-y-4 animate-pulse">
+        <div className="h-9 rounded-lg bg-[#0d1322] border border-[#1d2842] w-full opacity-75" />
+        <div className="h-12 rounded-xl bg-[#0d1322] border border-[#1d2842] w-full opacity-80" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 h-52 rounded-xl bg-[#0d1322] border border-[#1d2842]" />
+          <div className="lg:col-span-4 h-52 rounded-xl bg-[#0d1322] border border-[#1d2842]" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-3 h-72 rounded-xl bg-[#0d1322] border border-[#1d2842]" />
+          <div className="lg:col-span-6 h-72 rounded-xl bg-[#0d1322] border border-[#1d2842]" />
+          <div className="lg:col-span-3 h-72 rounded-xl bg-[#0d1322] border border-[#1d2842]" />
+        </div>
+      </div>
+    );
   }
   if (!data) return null;
 
@@ -104,7 +139,10 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Top Toolbar: IP selector & clear DEMO DATA label */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        style={{ "--fs-stagger": 0 } as React.CSSProperties}
+        className="flex flex-wrap items-center justify-between gap-3 fs-bento-enter"
+      >
         <div className="flex items-center gap-2 text-xs text-slate-400">
           {intel.is_demo_data && (
             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
@@ -113,8 +151,8 @@ export const DashboardPage: React.FC = () => {
           )}
           <span>
             Monitored:{" "}
-            <strong className="text-white">{data.user_summary.monitored_transactions}</strong> · Flagged:{" "}
-            <strong className="text-red-400">{data.user_summary.high_risk_transactions}</strong>
+            <strong className="text-white tabular-nums">{animatedMonitored}</strong> · Flagged:{" "}
+            <strong className="text-red-400 tabular-nums">{animatedFlagged}</strong>
           </span>
         </div>
 
@@ -135,7 +173,10 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* 2-Level Risk Approval Simulator Quick-Test Bar */}
-      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div
+        style={{ "--fs-stagger": 1 } as React.CSSProperties}
+        className="bg-[#0d1322] border border-[#1d2842] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 fs-bento-enter"
+      >
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <Zap className="w-4 h-4 text-purple-400 shrink-0" />
           <span className="font-semibold text-white">Risk Simulator</span>
@@ -173,7 +214,10 @@ export const DashboardPage: React.FC = () => {
       {/* TOP ROW: Hero Card + Risk Gauge (Recreates Image 1) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Left Hero Card */}
-        <div className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 fs-focus-item fs-focus-critical">
+        <div
+          style={{ "--fs-stagger": 2 } as React.CSSProperties}
+          className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 fs-focus-item fs-focus-critical fs-bento-enter"
+        >
           {/* Large Red Shield with Magnifying Glass + Exclamation */}
           <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 96 96" className="w-24 h-24 drop-shadow-[0_0_18px_rgba(239,68,68,0.28)]">
@@ -211,8 +255,8 @@ export const DashboardPage: React.FC = () => {
               </div>
               <div className="border-l border-[#1b253d] pl-5">
                 <div className="text-[11px] text-slate-400">Risk Score</div>
-                <div className={`text-sm font-bold mt-0.5 ${levelTextColor}`}>
-                  {intel.risk_score} / 100
+                <div className={`text-sm font-bold mt-0.5 tabular-nums ${levelTextColor}`}>
+                  {animatedHeroRisk} / 100
                 </div>
               </div>
               <div className="border-l border-[#1b253d] pl-5">
@@ -226,7 +270,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Right Risk Score Gauge Card */}
-        <div className="lg:col-span-4 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex items-center justify-center min-h-[210px] fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 3 } as React.CSSProperties}
+          className="lg:col-span-4 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex items-center justify-center min-h-[210px] fs-focus-item fs-bento-enter"
+        >
           <RiskGauge score={intel.risk_score} riskLevel={intel.risk_level} />
         </div>
       </div>
@@ -234,7 +281,10 @@ export const DashboardPage: React.FC = () => {
       {/* MIDDLE ROW: Risk Summary | Geo Location (Google Maps) | Risk Indicators */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Risk Summary Panel */}
-        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 4 } as React.CSSProperties}
+          className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item fs-bento-enter"
+        >
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-3">
             <ShieldAlert className="w-4 h-4 text-red-400" />
             <span>Risk Summary</span>
@@ -266,7 +316,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Location Panel with Google Maps */}
-        <div className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 5 } as React.CSSProperties}
+          className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between fs-focus-item fs-bento-enter"
+        >
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2.5 text-xs font-bold tracking-wider uppercase text-slate-300">
               <Globe className="w-4 h-4 text-blue-400" />
@@ -336,7 +389,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Risk Indicators Panel */}
-        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 6 } as React.CSSProperties}
+          className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item fs-bento-enter"
+        >
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <Crosshair className="w-4 h-4 text-blue-400" />
             <span>Risk Indicators</span>
@@ -386,7 +442,10 @@ export const DashboardPage: React.FC = () => {
       {/* BOTTOM ROW: Detailed Information + Recommendation */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Detailed Information */}
-        <div className="lg:col-span-7 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 7 } as React.CSSProperties}
+          className="lg:col-span-7 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 fs-focus-item fs-bento-enter"
+        >
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <Info className="w-4 h-4 text-blue-400" />
             <span>Detailed Information</span>
@@ -416,7 +475,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Recommendation Card */}
-        <div className="lg:col-span-5 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between fs-focus-item">
+        <div
+          style={{ "--fs-stagger": 8 } as React.CSSProperties}
+          className="lg:col-span-5 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between fs-focus-item fs-bento-enter"
+        >
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <ShieldCheck className="w-4 h-4 text-slate-300" />
             <span>Recommendation</span>

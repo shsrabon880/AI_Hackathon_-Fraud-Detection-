@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 
 interface RiskGaugeProps {
@@ -7,7 +7,32 @@ interface RiskGaugeProps {
 }
 
 export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
-  const clamped = Math.max(0, Math.min(100, score));
+  const target = Math.max(0, Math.min(100, Number(score) || 0));
+  const [displayScore, setDisplayScore] = useState(0);
+  const currentRef = useRef(0);
+
+  useEffect(() => {
+    const startVal = currentRef.current;
+    const startTime = performance.now();
+    const duration = 680;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = startVal + (target - startVal) * eased;
+      currentRef.current = next;
+      setDisplayScore(next);
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target]);
+
+  const clamped = Math.max(0, Math.min(100, displayScore));
   // Semicircle from -90 deg (left, 0) to +90 deg (right, 100)
   const angleDeg = -90 + (clamped / 100) * 180;
   const angleRad = ((angleDeg - 90) * Math.PI) / 180;
@@ -18,7 +43,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
   const nx = cx + needleLen * Math.cos(angleRad);
   const ny = cy + needleLen * Math.sin(angleRad);
 
-  const scoreColor = clamped >= 80 ? "#ef4444" : "#6366f1";
+  const scoreColor = target >= 80 ? "#ef4444" : "#6366f1";
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full select-none">

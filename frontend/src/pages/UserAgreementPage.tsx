@@ -196,7 +196,7 @@ export const UserAgreementPage: React.FC = () => {
           policy_version: policyVersion,
         }),
       });
-      await refreshUser();
+      await refreshUser(true);
     } catch (err: any) {
       setError(err.message || t("agr_err_mandatory"));
     } finally {

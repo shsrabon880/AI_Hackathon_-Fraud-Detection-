@@ -793,19 +793,26 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                className="w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-60 text-white text-sm font-semibold transition-all active:scale-[0.985] flex items-center justify-center gap-2 shadow-lg shadow-purple-900/25"
               >
-                {submitting
-                  ? "..."
-                  : mode === "register"
-                  ? t("sign_up")
-                  : mode === "forgot"
-                  ? forgotOtpSent
-                    ? t("reset_password_btn")
-                    : t("send_reset_otp")
-                  : mfaRequired
-                  ? "Verify MFA & Log In"
-                  : t("sign_in")}
+                {submitting ? (
+                  <>
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                    <span>Entering...</span>
+                  </>
+                ) : mode === "register" ? (
+                  t("sign_up")
+                ) : mode === "forgot" ? (
+                  forgotOtpSent ? (
+                    t("reset_password_btn")
+                  ) : (
+                    t("send_reset_otp")
+                  )
+                ) : mfaRequired ? (
+                  "Verify MFA & Log In"
+                ) : (
+                  t("sign_in")
+                )}
               </button>
 
               {mode === "forgot" && (
