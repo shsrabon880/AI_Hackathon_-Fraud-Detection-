@@ -285,34 +285,36 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-2 text-xs text-slate-300">
+          <nav className="hidden lg:flex items-center gap-2 text-xs text-slate-300 fs-focus-group">
             <a
               href="#live-mobile-monitor"
-              className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
+              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
             >
               3-Tier Risk Engine
             </a>
             <a
               href="#live-mobile-monitor"
-              className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors flex items-center gap-1.5"
+              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors flex items-center gap-1.5"
             >
               <FileSearch className="w-3.5 h-3.5 text-purple-400" />
               <span>{t("nav_lookup")}</span>
             </a>
             <a
               href="#live-mobile-monitor"
-              className="px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
+              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
             >
               {t("nav_connectors")}
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <LanguageSelector compact />
+          <div className="flex items-center gap-2 fs-focus-group">
+            <div className="fs-focus-nav rounded-lg">
+              <LanguageSelector compact />
+            </div>
             <button
               type="button"
               onClick={() => openAuthMode("login")}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+              className={`fs-focus-nav px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
                 mode === "login"
                   ? "bg-[#1a1635] border-purple-500/60 text-white"
                   : "bg-transparent border-[#253152] text-slate-300 hover:text-white"
@@ -323,7 +325,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openAuthMode("register")}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#4c3599] hover:bg-[#5e42bd] text-white shadow-lg shadow-purple-900/30 transition-colors flex items-center gap-1.5"
+              className="fs-focus-nav px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#4c3599] hover:bg-[#5e42bd] text-white shadow-lg shadow-purple-900/30 transition-colors flex items-center gap-1.5"
             >
               <span>{t("sign_up")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -334,9 +336,9 @@ export const LoginPage: React.FC = () => {
 
       {/* Main Split: Live Smartphone Monitor + Auth Portal */}
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-5 lg:py-6 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center fs-focus-group">
           {/* Left: Headline + Continuous Sequential Smartphone Fraud Alert & Transaction Notification Interface */}
-          <div id="live-mobile-monitor" className="lg:col-span-6 flex flex-col items-center space-y-5">
+          <div id="live-mobile-monitor" className="lg:col-span-6 flex flex-col items-center space-y-5 fs-focus-clean">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight text-center max-w-lg">
               {t("hero_title")}
             </h1>
@@ -346,7 +348,7 @@ export const LoginPage: React.FC = () => {
           {/* Right: Email Authentication Portal */}
           <div
             ref={authCardRef}
-            className="lg:col-span-6 w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl"
+            className="lg:col-span-6 w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl fs-focus-item"
           >
           <div className="flex items-center justify-between gap-2 mb-5">
             <div className="flex items-center gap-3">

@@ -58,7 +58,8 @@ export const Sidebar: React.FC = () => {
   ];
 
   const renderNavLinks = (onNavigate?: () => void) => (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+    <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1">
+      <div className="space-y-1 fs-focus-group">
       {primaryNav.map((item) => {
         const Icon = item.icon;
         return (
@@ -69,7 +70,7 @@ export const Sidebar: React.FC = () => {
             onClick={onNavigate}
             title={collapsed ? item.label : undefined}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
+              `fs-focus-nav-side flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
                 isActive
                   ? "bg-[#2e2259] text-[#c4b5fd] shadow-sm"
                   : "text-[#9490ad] hover:text-slate-100 hover:bg-[#1b1635]"
@@ -89,6 +90,7 @@ export const Sidebar: React.FC = () => {
           </NavLink>
         );
       })}
+      </div>
 
       <div className="pt-4 mt-3 border-t border-[#211b3d]">
         {!collapsed && (
@@ -105,7 +107,7 @@ export const Sidebar: React.FC = () => {
         )}
 
         {(intelOpen || collapsed) && (
-          <div className="mt-1 space-y-1">
+          <div className="mt-1 space-y-1 fs-focus-group">
             {secondaryNav.map((item) => {
               const Icon = item.icon;
               return (
@@ -115,7 +117,7 @@ export const Sidebar: React.FC = () => {
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
+                    `fs-focus-nav-side flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
                       isActive
                         ? "bg-[#2e2259] text-[#c4b5fd]"
                         : "text-[#8b86a6] hover:text-slate-100 hover:bg-[#1b1635]"

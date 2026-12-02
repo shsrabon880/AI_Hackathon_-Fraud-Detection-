@@ -40,9 +40,9 @@ export const ServicesPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 fs-focus-group">
         {services.map((s) => (
-          <div key={s.service_name} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div key={s.service_name} className="fs-focus-item bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between gap-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-[#161f38] border border-[#283860] flex items-center justify-center">

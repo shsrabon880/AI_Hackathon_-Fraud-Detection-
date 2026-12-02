@@ -1,6 +1,5 @@
 import asyncio
 import json
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -8,65 +7,47 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth
 from app.db.database import get_db
-from app.models.models import Notification, NotificationPreference, User
+from app.models.models import Notification, User
 from app.schemas.schemas import NotificationPreferenceUpdate
+from app.services.transaction_lifecycle import (
+    emit_notification,
+    enforce_expired_critical_transactions,
+    get_or_create_preferences,
+)
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 
-def get_or_create_preferences(db: Session, user_id: int) -> NotificationPreference:
-    pref = db.query(NotificationPreference).filter(NotificationPreference.user_id == user_id).first()
-    if not pref:
-        pref = NotificationPreference(user_id=user_id)
-        db.add(pref)
-        db.commit()
-        db.refresh(pref)
-    return pref
-
-
-def emit_notification(
-    db: Session,
-    *,
-    user_id: int,
-    category: str,
-    severity: str,
-    title: str,
-    message: str,
-) -> Optional[Notification]:
-    """Create a user-scoped real-time notification honoring user preferences."""
-    pref = get_or_create_preferences(db, user_id)
-    category_map = {
-        "fraud_alert": pref.fraud_alerts,
-        "critical_risk": pref.critical_risk,
-        "new_device": pref.new_device_login,
-        "connection": pref.account_connections,
-        "suspicious_login": pref.suspicious_login,
-        "tx_review": pref.tx_review,
+def _serialize_notification(n: Notification) -> dict:
+    created = n.created_at.isoformat() if hasattr(n.created_at, "isoformat") else str(n.created_at)
+    return {
+        "id": n.id,
+        "user_id": n.user_id,
+        "transaction_id": n.transaction_id,
+        "tx_ref": n.tx_ref,
+        "event_type": n.event_type,
+        "category": n.category,
+        "severity": n.severity,
+        "title": n.title,
+        "message": n.message,
+        "risk_score": n.risk_score,
+        "risk_category": n.risk_category,
+        "transaction_amount": n.transaction_amount,
+        "currency": n.currency or "BDT",
+        "transaction_status": n.transaction_status,
+        "is_read": n.is_read,
+        "created_at": created,
     }
-    if not category_map.get(category, True):
-        return None
-
-    row = Notification(
-        user_id=user_id,
-        category=category,
-        severity=severity,
-        title=title[:160],
-        message=message,
-        is_read=False,
-    )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    return row
 
 
 @router.get("")
 def list_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     rows = (
         db.query(Notification)
         .filter(Notification.user_id == user.id)
-        .order_by(Notification.created_at.desc())
-        .limit(40)
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+        .limit(50)
         .all()
     )
     unread_count = (
@@ -76,18 +57,7 @@ def list_notifications(user: User = Depends(get_current_user), db: Session = Dep
     )
     return {
         "unread_count": unread_count,
-        "items": [
-            {
-                "id": n.id,
-                "category": n.category,
-                "severity": n.severity,
-                "title": n.title,
-                "message": n.message,
-                "is_read": n.is_read,
-                "created_at": n.created_at,
-            }
-            for n in rows
-        ],
+        "items": [_serialize_notification(n) for n in rows],
     }
 
 
@@ -178,16 +148,17 @@ async def notification_stream(
     """Server-Sent Events (SSE) stream pushing real-time unread notifications for the signed-in user."""
 
     async def event_generator():
-        last_seen_id = 0
-        for _ in range(12):
+        last_seen_id = -1
+        for _ in range(30):
             if await request.is_disconnected():
                 break
+            enforce_expired_critical_transactions(db, user_id=user.id)
             db.expire_all()
             latest = (
                 db.query(Notification)
                 .filter(Notification.user_id == user.id)
                 .order_by(Notification.id.desc())
-                .limit(5)
+                .limit(10)
                 .all()
             )
             unread = (
@@ -196,24 +167,13 @@ async def notification_stream(
                 .count()
             )
             top_id = latest[0].id if latest else 0
-            if top_id != last_seen_id or last_seen_id == 0:
+            if top_id != last_seen_id or last_seen_id == -1:
                 last_seen_id = top_id
                 payload = {
                     "unread_count": unread,
-                    "latest": [
-                        {
-                            "id": n.id,
-                            "category": n.category,
-                            "severity": n.severity,
-                            "title": n.title,
-                            "message": n.message,
-                            "is_read": n.is_read,
-                            "created_at": n.created_at.isoformat(),
-                        }
-                        for n in latest
-                    ],
+                    "latest": [_serialize_notification(n) for n in latest],
                 }
                 yield f"data: {json.dumps(payload)}\n\n"
-            await asyncio.sleep(5)
+            await asyncio.sleep(1)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")

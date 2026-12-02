@@ -237,7 +237,7 @@ export const TransactionHistoryPage: React.FC = () => {
 
       {/* Analytics Cards */}
       {analytics && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 fs-focus-group">
           {[
             ["Transactions", analytics.total_transactions.toString(), "text-white"],
             ["Total Volume", `BDT ${analytics.total_volume.toLocaleString()}`, "text-blue-400"],
@@ -246,7 +246,7 @@ export const TransactionHistoryPage: React.FC = () => {
             ["Suspicious", analytics.suspicious_transactions.toString(), "text-red-400"],
             ["Average Tx", `BDT ${analytics.average_amount.toLocaleString()}`, "text-purple-300"],
           ].map(([label, val, color]) => (
-            <div key={label} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-4">
+            <div key={label} className={`fs-focus-item ${label === "Suspicious" ? "fs-focus-critical" : ""} bg-[#0d1322] border border-[#1d2842] rounded-xl p-4`}>
               <div className="text-[11px] text-slate-400">{label}</div>
               <div className={`text-lg font-bold mt-1 ${color}`}>{val}</div>
             </div>
@@ -346,20 +346,22 @@ export const TransactionHistoryPage: React.FC = () => {
           className="px-3 py-2 rounded-lg bg-[#080d1a] border border-[#1d2842] text-xs text-slate-200"
         >
           <option value="">All Statuses</option>
+          <option value="Processing">Processing</option>
+          <option value="Approved by User">Approved by User</option>
           <option value="Completed">Completed</option>
+          <option value="Pending Auto-Rejection">Pending Auto-Rejection</option>
+          <option value="Auto-Rejected">Auto-Rejected</option>
+          <option value="Rejected by User">Rejected by User</option>
           <option value="Flagged">Flagged</option>
-          <option value="Pending Review">Pending Review</option>
-          <option value="Failed">Failed</option>
         </select>
         <select
           value={riskLevel}
           onChange={(e) => setRiskLevel(e.target.value)}
           className="px-3 py-2 rounded-lg bg-[#080d1a] border border-[#1d2842] text-xs text-slate-200"
         >
-          <option value="">All Risk Levels</option>
-          <option value="Low Risk">Low Risk (0–30)</option>
-          <option value="Medium Risk">Medium Risk (31–69)</option>
-          <option value="High Risk">High Risk (70–100)</option>
+          <option value="">All Risk Categories</option>
+          <option value="Normal / Review Risk">Normal / Review Risk (0–79%)</option>
+          <option value="Critical Risk">Critical Risk (80–100%)</option>
         </select>
       </div>
 
@@ -394,11 +396,9 @@ export const TransactionHistoryPage: React.FC = () => {
             <tbody className="divide-y divide-[#161f33]">
               {items.map((tx) => {
                 const riskBadge =
-                  tx.risk_score >= 70
-                    ? "bg-red-500/15 text-red-400 border-red-500/30"
-                    : tx.risk_score >= 31
-                    ? "bg-orange-500/15 text-orange-400 border-orange-500/30"
-                    : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+                  tx.risk_score >= 80
+                    ? "bg-red-500/15 text-red-400 border-red-500/35"
+                    : "bg-indigo-500/15 text-indigo-300 border-indigo-400/35";
                 return (
                   <tr
                     key={tx.id}

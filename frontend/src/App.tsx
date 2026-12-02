@@ -92,9 +92,13 @@ const ProtectedShell: React.FC = () => {
             <span className="text-[11px] font-medium text-slate-400 tracking-wide">
               FinSphere AI – FraudShield • Predict. Explain. Prevent. Protect.
             </span>
-            <div className="flex items-center gap-3">
-              <LanguageSelector compact />
-              <NotificationCenter />
+            <div className="flex items-center gap-3 fs-focus-group">
+              <div className="fs-focus-nav rounded-lg">
+                <LanguageSelector compact />
+              </div>
+              <div className="fs-focus-nav rounded-lg">
+                <NotificationCenter />
+              </div>
             </div>
           </div>
 

@@ -169,13 +169,13 @@ export const ConnectorsPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 fs-focus-group">
           {(["all", "bank", "mfs"] as const).map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              className={`fs-focus-nav px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                 categoryFilter === cat
                   ? "bg-[#2e2259] border-[#5b43b8] text-white"
                   : "bg-[#0d1322] border-[#1d2842] text-slate-400 hover:text-white"
@@ -188,13 +188,13 @@ export const ConnectorsPage: React.FC = () => {
       </div>
 
       {/* 3-Column Connector Card Grid (Matches Image 3 Layout) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 fs-focus-group">
         {filtered.map((item) => {
           const isConnected = item.connection_status === "Connected";
           return (
             <div
               key={item.institution_code}
-              className={`bg-[#0d1322] rounded-xl p-5 border transition-colors flex flex-col justify-between gap-4 ${
+              className={`fs-focus-item bg-[#0d1322] rounded-xl p-5 border transition-colors flex flex-col justify-between gap-4 ${
                 isConnected
                   ? "border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.06)]"
                   : "border-[#1d2842] hover:border-[#364975]"

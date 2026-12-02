@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import time
 
@@ -28,8 +29,23 @@ from app.core.config import get_settings
 from app.db.database import Base, SessionLocal, engine, ensure_sqlite_schema, get_db
 from app.db.seed import seed_initial_data
 from app.models.models import ServiceHealth
+from app.services.transaction_lifecycle import enforce_expired_critical_transactions
 
 settings = get_settings()
+
+
+async def _critical_auto_reject_loop():
+    """Server-side background scheduler enforcing 5-second automatic rejection deadlines."""
+    while True:
+        try:
+            db = SessionLocal()
+            try:
+                enforce_expired_critical_transactions(db)
+            finally:
+                db.close()
+        except Exception:
+            pass
+        await asyncio.sleep(1)
 
 
 @asynccontextmanager
@@ -41,7 +57,15 @@ async def lifespan(_app: FastAPI):
         seed_initial_data(db)
     finally:
         db.close()
-    yield
+    worker = asyncio.create_task(_critical_auto_reject_loop())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        try:
+            await worker
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(

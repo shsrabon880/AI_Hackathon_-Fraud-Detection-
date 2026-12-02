@@ -78,19 +78,17 @@ function buildClientFallbackAnswer(
           "- **Explainable ML Score (৪৫% ওয়েট):** টাকার পরিমাণের অস্বাভাবিকতা (Z-Score), ১ ঘণ্টার লেনদেনের গতি, নতুন প্রাপক এবং গভীর রাতের ট্রান্সফার যাচাই করে।\n" +
           "- **Security Rule Score (৩৫% ওয়েট):** ব্লকড/সন্দেহজনক ডিভাইস, VPN/Proxy/Tor IP এবং লোকেশন অমিল যাচাই করে।\n" +
           "- **Graph Network Score (২০% ওয়েট):** NetworkX গ্রাফের মাধ্যমে মানি-মিউল ও শেয়ার্ড ডিভাইস চক্র শনাক্ত করে।\n\n" +
-          "#### ৩-স্তরের স্বয়ংক্রিয় সিদ্ধান্ত:\n" +
-          "1. **০–২৯% (Low Risk):** স্বয়ংক্রিয়ভাবে অনুমোদিত (`Completed`)।\n" +
-          "2. **৩০–৭৯% (Medium Risk):** হলুদ **FRAUD ALERT** পপআপ দেখায় (**CONFIRM** বা **REJECT** করার জন্য)।\n" +
-          "3. **৮০–১০০% (Critical Risk):** সাইরেন অ্যালার্ম বাজায় এবং **৫ সেকেন্ডের কাউন্টডাউন** শেষে স্বয়ংক্রিয়ভাবে বাতিল (`Auto-Rejected`) করে দেয়।"
+          "#### ২-স্তরের স্বয়ংক্রিয় রিস্ক সিদ্ধান্ত:\n" +
+          "1. **০–৭৯% (Normal / Review Risk):** স্বয়ংক্রিয়ভাবে বাতিল হয় না; স্বাভাবিক রিভিউ ও কনফার্মেশন প্রক্রিয়া অনুসরণ করে এবং টপ-বার নোটিফিকেশন দেখায়।\n" +
+          "2. **৮০–১০০% (Critical Risk):** লাল **CRITICAL FRAUD ALERT** পপআপ ও অ্যালার্ম দেখায় এবং **৫ সেকেন্ডের কাউন্টডাউন** শেষে ব্যাকএন্ড থেকে স্বয়ংক্রিয়ভাবে বাতিল (`Auto-Rejected`) করে দেয়।"
         : "### How FraudShield Fraud Detection & Risk Score (0–100%) Works\n" +
-          "Every transaction is scored on a **0 to 100% scale** by our **3-Layer Hybrid Risk Engine**:\n" +
-          "- **Explainable ML Score (45% weight):** Evaluates amount Z-score deviation, 1-hour transfer velocity, first-time recipient risk, and odd-hour timing.\n" +
-          "- **Security Rule Score (35% weight):** Checks device trust status, VPN/Proxy/Tor IP reputation, and location mismatch.\n" +
+          "Every transaction is scored on a **0 to 100% scale** by our **Hybrid Risk Engine** (`0.55 × ML + 0.25 × Rule + 0.20 × Graph`):\n" +
+          "- **Explainable Behavioral Score (55% weight):** Evaluates amount Z-score deviation, 1-hour transfer velocity, first-time recipient risk, and odd-hour timing.\n" +
+          "- **Security Rule Score (25% weight):** Checks device trust status, VPN/Proxy/Tor IP reputation, and high-amount thresholds.\n" +
           "- **Graph Network Score (20% weight):** Uses NetworkX graph topology to detect money-mule hubs and shared devices.\n\n" +
-          "#### 3-Tier Automated Decision Thresholds:\n" +
-          "1. **0–29% (Low Risk):** Automatically approved (`Completed`).\n" +
-          "2. **30–79% (Medium Risk):** Holds transfer as `Pending Review` and opens a yellow **FRAUD ALERT** modal asking you to **CONFIRM** or **REJECT**.\n" +
-          "3. **80–100% (Critical Risk):** Sounds an emergency Web Audio alarm, opens a red **CRITICAL RISK DETECTED** takeover with a **5-second countdown**, and auto-rejects if not confirmed.",
+          "#### 2-Level Automated Risk Classification:\n" +
+          "1. **0–79% (Normal / Review Risk):** Transaction follows the normal review and confirmation workflow and notifies the account owner.\n" +
+          "2. **80–100% (Critical Risk):** Displays a critical red **FraudShield Critical Alert**, runs a **5-second countdown**, and **automatically rejects** the transaction on the backend when the deadline expires.",
       suggested_actions: [
         { label: isBn ? "ফ্রড তদন্ত খুলুন" : "Open Fraud Investigation", route: "/investigation" },
         { label: isBn ? "ড্যাশবোর্ড খুলুন" : "Open Dashboard", route: "/" },

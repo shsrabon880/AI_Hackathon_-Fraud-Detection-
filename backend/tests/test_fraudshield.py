@@ -209,7 +209,7 @@ def test_dashboard_devices_connectors_and_session_revocation():
             dash = await client.get("/api/v1/dashboard/overview?ip_address=103.21.244.0", headers=headers)
             assert dash.status_code == 200
             assert dash.json()["intel"]["risk_score"] == 85
-            assert dash.json()["intel"]["risk_level"] == "High Risk"
+            assert dash.json()["intel"]["risk_level"] == "Critical Risk"
 
             devices = (await client.get("/api/v1/devices", headers=headers)).json()["items"]
             assert any(d["sim_operator"] == "Not Available" for d in devices)
@@ -255,48 +255,32 @@ def test_three_tier_risk_engine_and_assistant():
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
             headers = await _login_headers(client, "srabon@finsphere.ai", "FraudShield#2026")
 
-            # Assistant chat guidance
+            # Assistant chat guidance explains unified 2-level rules
             chat = await client.post(
                 "/api/v1/assistant/chat",
-                json={"message": "Explain 3-Tier Risk Thresholds"},
+                json={"message": "Explain Risk Thresholds and 5 second auto rejection"},
                 headers=headers,
             )
             assert chat.status_code == 200
-            assert "AUTO_APPROVED" in chat.json()["reply"]
-            assert "PENDING_USER_APPROVAL" in chat.json()["reply"]
-            assert "AUTO_REJECTED" in chat.json()["reply"]
+            assert "Normal / Review Risk" in chat.json()["reply"]
+            assert "Critical Risk" in chat.json()["reply"]
 
-            # Tier 1: Low Risk (25%) -> AUTO_APPROVED
-            t1 = await client.post(
-                "/api/v1/transactions",
-                json={
-                    "amount": 2500,
-                    "recipient_name": "DESCO",
-                    "recipient_account": "01711001122",
-                    "source_institution": "bKash",
-                    "simulated_risk_score": 25,
-                },
-                headers=headers,
-            )
-            assert t1.status_code == 201, t1.text
-            assert t1.json()["tier"] == "AUTO_APPROVED"
-            assert t1.json()["status"] == "Completed"
-
-            # Tier 2: Medium Risk (65%) -> PENDING_USER_APPROVAL -> Approve
+            # Normal / Review Risk (45%) -> NORMAL_REVIEW (Processing) -> Approve
             t2 = await client.post(
                 "/api/v1/transactions",
                 json={
-                    "amount": 42000,
+                    "amount": 12500,
                     "recipient_name": "Merchant X",
                     "recipient_account": "01855992211",
                     "source_institution": "City Bank",
-                    "simulated_risk_score": 65,
+                    "simulated_risk_score": 45,
                 },
                 headers=headers,
             )
             assert t2.status_code == 201
-            assert t2.json()["tier"] == "PENDING_USER_APPROVAL"
-            assert t2.json()["status"] == "Pending Review"
+            assert t2.json()["tier"] == "NORMAL_REVIEW"
+            assert t2.json()["risk_level"] == "Normal / Review Risk"
+            assert t2.json()["status"] == "Processing"
 
             dec = await client.post(
                 f"/api/v1/transactions/{t2.json()['id']}/tier-decision",
@@ -306,11 +290,11 @@ def test_three_tier_risk_engine_and_assistant():
             assert dec.status_code == 200
             assert dec.json()["status"] == "Approved by User"
 
-            # Tier 3: High Risk (92%) -> AUTO_REJECTED
+            # Critical Risk (92%) -> CRITICAL_AUTO_REJECT (Pending Auto-Rejection with 5s deadline)
             t3 = await client.post(
                 "/api/v1/transactions",
                 json={
-                    "amount": 145000,
+                    "amount": 45000,
                     "recipient_name": "Offshore Wallet",
                     "recipient_account": "01999884433",
                     "source_institution": "BRAC Bank",
@@ -320,8 +304,32 @@ def test_three_tier_risk_engine_and_assistant():
                 headers=headers,
             )
             assert t3.status_code == 201
-            assert t3.json()["tier"] == "AUTO_REJECTED"
-            assert t3.json()["status"] == "Auto-Rejected"
+            assert t3.json()["tier"] == "CRITICAL_AUTO_REJECT"
+            assert t3.json()["risk_level"] == "Critical Risk"
+            assert t3.json()["status"] == "Pending Auto-Rejection"
+            assert t3.json()["auto_reject_deadline"] is not None
+
+            # Simulate 5-second server deadline expiration -> backend enforces Auto-Rejected atomically
+            from app.models.models import Transaction as TxModel
+            db = SessionLocal()
+            try:
+                tx_row = db.query(TxModel).filter(TxModel.id == t3.json()["id"]).first()
+                tx_row.auto_reject_deadline = datetime.now(timezone.utc) - timedelta(seconds=1)
+                db.commit()
+            finally:
+                db.close()
+
+            tx_after = await client.get(f"/api/v1/transactions/{t3.json()['id']}", headers=headers)
+            assert tx_after.status_code == 200
+            assert tx_after.json()["status"] == "Auto-Rejected"
+
+            # Cannot approve after Auto-Rejected
+            approve_blocked = await client.post(
+                f"/api/v1/transactions/{t3.json()['id']}/tier-decision",
+                json={"action": "APPROVE"},
+                headers=headers,
+            )
+            assert approve_blocked.status_code in (403, 409)
 
             # Recipient Phone / Bank Account Risk Lookup
             high_lk = await client.get("/api/v1/intelligence/recipient-lookup?query=01999884433", headers=headers)
@@ -360,7 +368,7 @@ def test_recipient_intelligence_center_and_bank_lookup():
             assert ph1.status_code == 200
             assert ph1.json()["profile"]["verified_name"] == "Srabon"
             assert ph1.json()["profile"]["mobile_operator"] == "Grameenphone"
-            assert ph1.json()["risk_analysis"]["risk_level"] == "Low Risk"
+            assert ph1.json()["risk_analysis"]["risk_level"] == "Normal / Review Risk"
 
             # 3. Unknown external number must NOT fabricate identity or age
             ph_ext = await client.get("/api/v1/recipient-intel/phone?phone=01612345678", headers=headers)
@@ -582,13 +590,15 @@ def test_boundary_risk_tiers_notifications_and_profile(monkeypatch):
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
             headers = await _login_headers(client, "srabon@finsphere.ai", "FraudShield#2026")
 
-            # Boundary tests: 29% (Low), 30% & 79% (Interactive), 80% & 100% (Auto-Rejected + No Override)
-            for score, expected_tier in [
-                (29, "AUTO_APPROVED"),
-                (30, "PENDING_USER_APPROVAL"),
-                (79, "PENDING_USER_APPROVAL"),
-                (80, "AUTO_REJECTED"),
-                (100, "AUTO_REJECTED"),
+            # Boundary tests: 0%, 29%, 50%, 79% -> Normal / Review Risk; 80%, 92%, 100% -> Critical Risk (No Override)
+            for score, expected_tier, expected_cat in [
+                (0, "NORMAL_REVIEW", "Normal / Review Risk"),
+                (29, "NORMAL_REVIEW", "Normal / Review Risk"),
+                (50, "NORMAL_REVIEW", "Normal / Review Risk"),
+                (79, "NORMAL_REVIEW", "Normal / Review Risk"),
+                (80, "CRITICAL_AUTO_REJECT", "Critical Risk"),
+                (92, "CRITICAL_AUTO_REJECT", "Critical Risk"),
+                (100, "CRITICAL_AUTO_REJECT", "Critical Risk"),
             ]:
                 tx_r = await client.post(
                     "/api/v1/transactions",
@@ -603,6 +613,7 @@ def test_boundary_risk_tiers_notifications_and_profile(monkeypatch):
                 )
                 assert tx_r.status_code == 201, tx_r.text
                 assert tx_r.json()["tier"] == expected_tier
+                assert tx_r.json()["risk_level"] == expected_cat
                 if score >= 80:
                     override = await client.post(
                         f"/api/v1/transactions/{tx_r.json()['id']}/tier-decision",
@@ -622,6 +633,29 @@ def test_boundary_risk_tiers_notifications_and_profile(monkeypatch):
 
             notifs = await client.get("/api/v1/notifications", headers=headers)
             assert notifs.status_code == 200
-            assert len(notifs.json()["items"]) >= 1
+            items = notifs.json()["items"]
+            assert len(items) >= 1
+            # Verify rich transaction notification metadata + no duplicates
+            tx_notifs = [n for n in items if n.get("tx_ref")]
+            assert len(tx_notifs) >= 1
+            assert any(n["risk_category"] == "Normal / Review Risk" for n in tx_notifs)
+            assert any(n["risk_category"] == "Critical Risk" for n in tx_notifs)
+
+            # Cross-user notification isolation check: isolated user cannot access admin notification
+            iso_headers = await _login_headers(client, "ayesha@finsphere.ai", "Ayesha#2026")
+            iso_notifs = await client.get("/api/v1/notifications", headers=iso_headers)
+            assert iso_notifs.status_code == 200
+            admin_refs = {n["tx_ref"] for n in tx_notifs if n["tx_ref"]}
+            iso_refs = {n.get("tx_ref") for n in iso_notifs.json()["items"] if n.get("tx_ref")}
+            assert admin_refs.isdisjoint(iso_refs)
+            first_admin_notif_id = items[0]["id"]
+            forbid_read = await client.patch(f"/api/v1/notifications/{first_admin_notif_id}/read", headers=iso_headers)
+            assert forbid_read.status_code == 404
+
+            # Mark all read for admin user
+            mark_all = await client.post("/api/v1/notifications/read-all", headers=headers)
+            assert mark_all.status_code == 200
+            after_read = await client.get("/api/v1/notifications", headers=headers)
+            assert after_read.json()["unread_count"] == 0
 
     _run(run())

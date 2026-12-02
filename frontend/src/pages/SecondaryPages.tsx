@@ -51,11 +51,11 @@ export const InvestigationPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 fs-focus-group">
         {flagged.map((tx) => (
           <div
             key={tx.id}
-            className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
+            className={`fs-focus-item ${tx.risk_score >= 70 ? "fs-focus-critical" : ""} bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4`}
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -84,13 +84,15 @@ export const InvestigationPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => decide(tx.id, "Approved")}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
-              >
-                Approve
-              </button>
+              {tx.risk_score < 80 && tx.status !== "Auto-Rejected" && tx.status !== "Rejected by User" && (
+                <button
+                  type="button"
+                  onClick={() => decide(tx.id, "Approved")}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
+                >
+                  Approve
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => decide(tx.id, "Confirmed Fraud")}
@@ -154,9 +156,9 @@ export const AlertsPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 fs-focus-group">
         {alerts.map((a) => (
-          <div key={a.id} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div key={a.id} className={`fs-focus-item ${a.severity === "critical" || a.severity === "high" ? "fs-focus-critical" : ""} bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4`}>
             <div className="space-y-1 max-w-2xl">
               <div className="flex items-center gap-2">
                 <span
@@ -272,13 +274,8 @@ export const AnalyticsPage: React.FC = () => {
   }, [lastUpdateTick]);
 
   const byRisk = [
-    { name: "Low Risk", value: txs.filter((t) => t.risk_score <= 30).length, color: "#22c55e" },
-    {
-      name: "Medium Risk",
-      value: txs.filter((t) => t.risk_score > 30 && t.risk_score < 70).length,
-      color: "#f97316",
-    },
-    { name: "High Risk", value: txs.filter((t) => t.risk_score >= 70).length, color: "#ef4444" },
+    { name: "Normal / Review Risk (0–79%)", value: txs.filter((t) => t.risk_score < 80).length, color: "#6366f1" },
+    { name: "Critical Risk (80–100%)", value: txs.filter((t) => t.risk_score >= 80).length, color: "#ef4444" },
   ];
 
   const instMap: Record<string, number> = {};
@@ -299,17 +296,16 @@ export const AnalyticsPage: React.FC = () => {
           const ts = new Date(t.tx_timestamp).getTime();
           return ts >= b.startMs && ts < b.endMs;
         });
-        const low = matched.filter((t) => t.risk_score <= 30).length;
-        const medium = matched.filter((t) => t.risk_score > 30 && t.risk_score < 70).length;
-        const high = matched.filter((t) => t.risk_score >= 70).length;
+        const normal = matched.filter((t) => t.risk_score < 80).length;
+        const critical = matched.filter((t) => t.risk_score >= 80).length;
         const avgRisk = matched.length
           ? Math.round(matched.reduce((s, t) => s + Number(t.risk_score || 0), 0) / matched.length)
           : 0;
         return {
           label: b.label,
-          low,
-          medium,
-          high,
+          low: normal,
+          medium: 0,
+          high: critical,
           avgRisk,
           total: matched.length,
         };
@@ -445,20 +441,20 @@ export const AnalyticsPage: React.FC = () => {
         </div>
 
         {/* Timeframe KPI Summary Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-lg bg-[#080c17] border border-[#182238]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 fs-focus-group">
+          <div className="fs-focus-item p-3 rounded-lg bg-[#080c17] border border-[#182238]">
             <div className="text-[11px] text-slate-400">Events in Window</div>
             <div className="text-base font-bold text-white mt-0.5">{windowCount}</div>
           </div>
-          <div className="p-3 rounded-lg bg-[#080c17] border border-[#182238]">
+          <div className="fs-focus-item p-3 rounded-lg bg-[#080c17] border border-[#182238]">
             <div className="text-[11px] text-slate-400">Avg Risk Score</div>
             <div className="text-base font-bold text-orange-400 mt-0.5">{windowAvgRisk}%</div>
           </div>
-          <div className="p-3 rounded-lg bg-[#080c17] border border-[#182238]">
+          <div className="fs-focus-item fs-focus-critical p-3 rounded-lg bg-[#080c17] border border-[#182238]">
             <div className="text-[11px] text-slate-400">High-Risk Flagged</div>
             <div className="text-base font-bold text-red-400 mt-0.5">{windowHighCount}</div>
           </div>
-          <div className="p-3 rounded-lg bg-[#080c17] border border-[#182238]">
+          <div className="fs-focus-item p-3 rounded-lg bg-[#080c17] border border-[#182238]">
             <div className="text-[11px] text-slate-400">Peak Risk Score</div>
             <div className="text-base font-bold text-purple-300 mt-0.5">{windowPeakRisk}%</div>
           </div>
@@ -529,19 +525,16 @@ export const AnalyticsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-center gap-5 pt-1 border-t border-[#182238] text-xs text-slate-300">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Low Risk (0–30)
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Normal / Review Risk (0–79%)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-orange-500" /> Medium Risk (31–69)
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-500" /> High Risk (70–100)
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Critical Risk (80–100%)
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 fs-focus-group">
+        <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 fs-focus-item">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-4">
             Volume by Source Institution (BDT)
           </h2>
@@ -568,7 +561,7 @@ export const AnalyticsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5">
+        <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 fs-focus-item">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-4">
             Transactions by Risk Tier
           </h2>

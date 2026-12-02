@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
 from app.db.database import get_db
 from app.graph.network_analyzer import analyze_transaction_graph
+from app.ml.risk_engine import classify_risk
 from app.models.models import AuditLog, Device, SecurityAlert, Transaction, User
 from app.schemas.schemas import AlertStatusUpdateRequest
 
@@ -255,7 +256,7 @@ def lookup_recipient_risk(
     if reg:
         prior_high_risk = max(prior_high_risk, reg["prior_reports"])
 
-    risk_level = "High Risk" if risk_pct >= 70 else ("Medium Risk" if risk_pct >= 31 else "Low Risk")
+    risk_level = classify_risk(risk_pct)
 
     if reg:
         profile = {

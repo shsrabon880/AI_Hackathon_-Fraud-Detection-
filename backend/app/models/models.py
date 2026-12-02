@@ -145,14 +145,16 @@ class Transaction(Base):
     recipient_account_masked = Column(String(64), nullable=False)
     source_institution = Column(String(120), nullable=False)
     dest_institution = Column(String(120), nullable=True)
-    status = Column(String(32), nullable=False, default="Completed")  # Completed | Failed | Flagged | Pending Review
+    status = Column(String(32), nullable=False, default="Completed")  # Processing | Completed | Pending Auto-Rejection | Auto-Rejected | Approved by User | Rejected by User | Failed | Flagged
     device_label = Column(String(120), nullable=False, default="Unknown Device")
     ip_address = Column(String(64), nullable=True)
     location_label = Column(String(160), nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
     risk_score = Column(Float, nullable=False, default=0.0)
-    risk_level = Column(String(24), nullable=False, default="Low Risk")  # Low Risk | Medium Risk | High Risk
+    risk_level = Column(String(32), nullable=False, default="Normal / Review Risk")  # Normal / Review Risk | Critical Risk
+    auto_reject_deadline = Column(DateTime(timezone=True), nullable=True, index=True)
+    auto_rejected_at = Column(DateTime(timezone=True), nullable=True)
     is_demo_data = Column(Boolean, nullable=False, default=False)
     source_file_hash = Column(String(64), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
@@ -324,10 +326,19 @@ class Notification(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    transaction_id = Column(Integer, ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True, index=True)
+    tx_ref = Column(String(80), nullable=True, index=True)
+    event_type = Column(String(48), nullable=False, default="system", index=True)  # tx_created | tx_processing | critical_alert | tx_approved | tx_rejected | tx_status_changed | system
     category = Column(String(48), nullable=False, index=True)  # fraud_alert | critical_risk | new_device | connection | security_warning | tx_review
     severity = Column(String(24), nullable=False, default="info")  # info | warning | high | critical
     title = Column(String(160), nullable=False)
     message = Column(Text, nullable=False)
+    risk_score = Column(Float, nullable=True)
+    risk_category = Column(String(48), nullable=True)
+    transaction_amount = Column(Float, nullable=True)
+    currency = Column(String(12), nullable=True, default="BDT")
+    transaction_status = Column(String(48), nullable=True)
+    dedupe_key = Column(String(128), nullable=True, unique=True)
     is_read = Column(Boolean, nullable=False, default=False, index=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
 

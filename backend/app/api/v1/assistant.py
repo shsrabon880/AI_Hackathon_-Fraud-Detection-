@@ -352,8 +352,9 @@ def _call_external_llm_if_configured(
         "(Tagline: Predict. Explain. Prevent. Protect.), developed by Team GlitchCraft.\n"
         "You serve two roles:\n"
         "A) FraudShield Website & Security Expert: Explain every page, route, button, risk score formula, "
-        "3-tier fraud alert threshold (0-29% Low Risk auto-approve, 30-79% Medium Risk CONFIRM/REJECT alert, "
-        "80-100% Critical Risk 5-second countdown auto-reject + alarm), CSV/PDF statement upload, and user’s live authorized data accurately.\n"
+        "2-level risk classification (0-79% Normal / Review Risk following standard review & confirmation, "
+        "80-100% Critical Risk triggering critical alert and 5-second backend automatic rejection), "
+        "CSV/PDF statement upload, and user’s live authorized data accurately.\n"
         "B) General Conversational AI Assistant: Answer general questions clearly, helpfully, and naturally like ChatGPT.\n\n"
         "STRICT RULES:\n"
         "1. NEVER invent fake website routes, fake buttons, or fake transaction data. Use only verified routes: "
@@ -651,7 +652,7 @@ def _answer_general_or_conversational_query(
             f"### Response to Your Question (`{q}`)\n"
             f"Here is a clear breakdown from **FraudShield AI Assistant**:\n\n"
             f"- **General Overview:** In financial technology and cybersecurity, systems combine statistical anomaly detection, deterministic rules, and relationship graphs to verify trust and prevent unauthorized activity before execution.\n"
-            f"- **How This Applies in FinSphere AI – FraudShield:** Our platform evaluates every transfer on a **0–100% Risk Scale** (Explainable ML 45% + Rule Engine 35% + Graph Network 20%) and enforces a 3-Tier Automated Response (`0–29%` Auto-Approve, `30–79%` Interactive Confirm/Reject Alert, `80–100%` 5-Second Auto-Reject with Alarm).\n"
+            f"- **How This Applies in FinSphere AI – FraudShield:** Our platform evaluates every transfer on a **0–100% Risk Scale** and enforces our 2-Level Decision Policy (`0–79%` Normal / Review Risk following standard review & authorization, `80–100%` Critical Risk with Critical Alert & 5-second automatic rejection).\n"
             f"- **Transparency Note:** I never fabricate unverified facts or imaginary features. Ask me about any page on this website (**Dashboard, Recipient Lookup, Connectors, Devices, Services, Security Policies, Sessions, Transaction History, Fraud Investigation, Graph Network, Alerts, Audit Logs, Analytics, or Profile & Privacy Permissions**) and I will guide you step by step!"
         )
     return reply, last_topic or "overview", get_navigation_actions_for_topics(["overview", "dashboard"], lang)

@@ -63,12 +63,12 @@ export const DevicesPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-4 fs-focus-group">
         {devices.map((d) => {
           const isHigh = d.risk_score >= 70;
           const isMed = d.risk_score >= 31 && d.risk_score < 70;
           return (
-            <div key={d.id} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4">
+            <div key={d.id} className={`fs-focus-item ${isHigh ? "fs-focus-critical" : ""} bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div

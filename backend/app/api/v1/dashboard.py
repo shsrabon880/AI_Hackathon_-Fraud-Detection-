@@ -5,17 +5,20 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.db.database import get_db
+from app.ml.risk_engine import CRITICAL_RISK_THRESHOLD, classify_risk
 from app.models.models import IPIntelligence, Transaction, User
+from app.services.transaction_lifecycle import enforce_expired_critical_transactions
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 settings = get_settings()
 
 
 def _serialize_ip_intel(row: IPIntelligence) -> dict:
+    unified_level = classify_risk(row.risk_score)
     return {
         "ip_address": row.ip_address,
         "risk_score": row.risk_score,
-        "risk_level": row.risk_level,
+        "risk_level": unified_level,
         "is_demo_data": row.is_demo_data,
         "risk_summary": [
             {"key": "vpn_proxy", "label": "VPN / Proxy", "value": "Detected" if row.vpn_proxy else "Clean", "status": "danger" if row.vpn_proxy else "safe"},
@@ -57,7 +60,7 @@ def _serialize_ip_intel(row: IPIntelligence) -> dict:
         "recommendation": {
             "summary": row.recommendation_summary,
             "action": row.recommended_action,
-            "severity": "high" if row.risk_score >= 70 else ("medium" if row.risk_score >= 31 else "low"),
+            "severity": "high" if row.risk_score >= CRITICAL_RISK_THRESHOLD else "low",
         },
     }
 
@@ -68,6 +71,7 @@ def get_dashboard_overview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     ip_row = db.query(IPIntelligence).filter(IPIntelligence.ip_address == ip_address).first()
     if not ip_row:
         ip_row = db.query(IPIntelligence).first()
@@ -75,10 +79,10 @@ def get_dashboard_overview(
         raise HTTPException(status_code=404, detail="No IP intelligence data available.")
 
     user_txs = db.query(Transaction).filter(Transaction.user_id == user.id).all()
-    high_risk_count = sum(1 for t in user_txs if t.risk_score >= 70)
+    high_risk_count = sum(1 for t in user_txs if t.risk_score >= CRITICAL_RISK_THRESHOLD)
 
     available_ips = [
-        {"ip_address": item.ip_address, "city": item.city, "country": item.country, "risk_score": item.risk_score, "risk_level": item.risk_level, "is_demo_data": item.is_demo_data}
+        {"ip_address": item.ip_address, "city": item.city, "country": item.country, "risk_score": item.risk_score, "risk_level": classify_risk(item.risk_score), "is_demo_data": item.is_demo_data}
         for item in db.query(IPIntelligence).order_by(IPIntelligence.risk_score.desc()).all()
     ]
 

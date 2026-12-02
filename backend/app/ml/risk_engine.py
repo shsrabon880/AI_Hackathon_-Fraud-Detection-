@@ -24,13 +24,45 @@ class RiskFeatureContribution:
         }
 
 
+CRITICAL_RISK_THRESHOLD = 80.0
+AUTO_REJECT_DELAY_SECONDS = 5
+
+
 def classify_risk(score: float) -> str:
-    """Classify 0-100 risk score per central FraudShield thresholds (0-29 Low, 30-79 Medium/High, 80-100 Critical)."""
-    if score < 30:
-        return "Low Risk"
-    if score < 80:
-        return "Medium Risk"
-    return "Critical Risk"
+    """
+    Centralized two-level FraudShield risk classification:
+    - 0–79%: Normal / Review Risk
+    - 80–100% (80% inclusive): Critical Risk
+    """
+    return "Critical Risk" if float(score) >= CRITICAL_RISK_THRESHOLD else "Normal / Review Risk"
+
+
+def classify_risk_decision(score: float) -> Dict[str, Any]:
+    """Centralized two-level risk decision configuration used across evaluation, APIs, and alerts."""
+    val = round(float(score), 1)
+    is_critical = val >= CRITICAL_RISK_THRESHOLD
+    category = classify_risk(val)
+    if is_critical:
+        return {
+            "risk_score": val,
+            "risk_category": category,
+            "risk_level": category,
+            "tier": "CRITICAL_AUTO_REJECT",
+            "tier_number": 2,
+            "initial_status": "Pending Auto-Rejection",
+            "is_critical": True,
+            "auto_reject_seconds": AUTO_REJECT_DELAY_SECONDS,
+        }
+    return {
+        "risk_score": val,
+        "risk_category": category,
+        "risk_level": category,
+        "tier": "NORMAL_REVIEW",
+        "tier_number": 1,
+        "initial_status": "Processing",
+        "is_critical": False,
+        "auto_reject_seconds": 0,
+    }
 
 
 def score_transaction(

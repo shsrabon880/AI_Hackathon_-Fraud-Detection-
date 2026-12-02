@@ -19,6 +19,7 @@ import { GoogleGeoMap } from "../components/GoogleGeoMap";
 import { RiskGauge } from "../components/RiskGauge";
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { api } from "../services/api";
+import { isCriticalRisk } from "../utils/riskClassification";
 
 interface DashboardOverview {
   intel: {
@@ -81,7 +82,7 @@ export const DashboardPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, [selectedIp, lastUpdateTick]);
 
-  const handleQuickTest = async (preset: "low" | "medium" | "high") => {
+  const handleQuickTest = async (preset: "normal" | "critical") => {
     setTestingPreset(preset);
     try {
       await runQuickTest(preset);
@@ -96,13 +97,9 @@ export const DashboardPage: React.FC = () => {
   if (!data) return null;
 
   const { intel } = data;
-  const isHigh = intel.risk_score >= 70;
-  const isMed = intel.risk_score >= 31 && intel.risk_score < 70;
-  const levelTextColor = isHigh
-    ? "text-red-400"
-    : isMed
-    ? "text-orange-400"
-    : "text-emerald-400";
+  const isHigh = isCriticalRisk(intel.risk_score);
+  const isMed = false;
+  const levelTextColor = isHigh ? "text-red-400" : "text-indigo-300";
 
   return (
     <div className="space-y-4">
@@ -137,46 +134,38 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3-Tier Risk Approval Simulator Quick-Test Bar */}
+      {/* 2-Level Risk Approval Simulator Quick-Test Bar */}
       <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <Zap className="w-4 h-4 text-purple-400 shrink-0" />
-          <span className="font-semibold text-white">3-Tier Risk Approval Simulator:</span>
+          <span className="font-semibold text-white">Risk Classification Simulator:</span>
           <span className="text-slate-400 hidden sm:inline">
-            Low (0–29% Safe Flow), Medium/High (30–79% Confirm / Reject Alert), and Critical (80–100% 5s Auto-Reject + Alarm)
+            Normal / Review Risk (0–79% Review Workflow) and Critical Risk (80–100% 5s Auto-Rejection)
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 fs-focus-group">
           <button
             type="button"
             disabled={testingPreset !== null}
-            onClick={() => handleQuickTest("low")}
-            className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition-colors"
+            onClick={() => handleQuickTest("normal")}
+            className="fs-focus-nav px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-300 transition-colors"
           >
-            {testingPreset === "low" ? "Running..." : "Test Low Risk (25%)"}
+            {testingPreset === "normal" ? "Running..." : "Test Normal / Review (45%)"}
           </button>
           <button
             type="button"
             disabled={testingPreset !== null}
-            onClick={() => handleQuickTest("medium")}
-            className="px-3 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/35 text-xs font-semibold text-orange-300 transition-colors"
+            onClick={() => handleQuickTest("critical")}
+            className="fs-focus-nav px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/45 text-xs font-semibold text-red-300 transition-colors"
           >
-            {testingPreset === "medium" ? "Running..." : "Test Medium Risk (65%)"}
-          </button>
-          <button
-            type="button"
-            disabled={testingPreset !== null}
-            onClick={() => handleQuickTest("high")}
-            className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-semibold text-red-300 transition-colors"
-          >
-            {testingPreset === "high" ? "Running..." : "Test High Risk (92%)"}
+            {testingPreset === "critical" ? "Running..." : "Test Critical Risk (92%)"}
           </button>
           <button
             type="button"
             onClick={triggerAlarmTest}
             title="Unlock & preview Web Audio security alarm"
-            className="px-2.5 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1e2945] border border-[#2a395c] text-xs text-slate-300 flex items-center gap-1"
+            className="fs-focus-nav px-2.5 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1e2945] border border-[#2a395c] text-xs text-slate-300 flex items-center gap-1"
           >
             <Volume2 className="w-3.5 h-3.5 text-purple-300" />
             <span>Test Audio</span>
@@ -185,9 +174,9 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* TOP ROW: Hero Card + Risk Gauge (Recreates Image 1) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Left Hero Card */}
-        <div className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+        <div className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 fs-focus-item fs-focus-critical">
           {/* Large Red Shield with Magnifying Glass + Exclamation */}
           <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 96 96" className="w-24 h-24 drop-shadow-[0_0_18px_rgba(239,68,68,0.28)]">
@@ -248,15 +237,15 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Right Risk Score Gauge Card */}
-        <div className="lg:col-span-4 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex items-center justify-center min-h-[210px]">
+        <div className="lg:col-span-4 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex items-center justify-center min-h-[210px] fs-focus-item">
           <RiskGauge score={intel.risk_score} riskLevel={intel.risk_level} />
         </div>
       </div>
 
       {/* MIDDLE ROW: Risk Summary | Geo Location (Google Maps) | Risk Indicators */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Risk Summary Panel */}
-        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4">
+        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-3">
             <ShieldAlert className="w-4 h-4 text-red-400" />
             <span>Risk Summary</span>
@@ -288,7 +277,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Location Panel with Google Maps */}
-        <div className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between">
+        <div className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between fs-focus-item">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2.5 text-xs font-bold tracking-wider uppercase text-slate-300">
               <Globe className="w-4 h-4 text-blue-400" />
@@ -359,7 +348,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Risk Indicators Panel */}
-        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4">
+        <div className="lg:col-span-3 bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 fs-focus-item">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <Crosshair className="w-4 h-4 text-blue-400" />
             <span>Risk Indicators</span>
@@ -407,9 +396,9 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* BOTTOM ROW: Detailed Information + Recommendation */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Detailed Information */}
-        <div className="lg:col-span-7 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5">
+        <div className="lg:col-span-7 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 fs-focus-item">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <Info className="w-4 h-4 text-blue-400" />
             <span>Detailed Information</span>
@@ -439,7 +428,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Recommendation Card */}
-        <div className="lg:col-span-5 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col justify-between fs-focus-item">
           <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-300 mb-4">
             <ShieldCheck className="w-4 h-4 text-slate-300" />
             <span>Recommendation</span>

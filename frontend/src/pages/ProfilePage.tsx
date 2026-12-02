@@ -552,14 +552,14 @@ export const ProfilePage: React.FC = () => {
         )}
 
         {/* Granular Optional Permission Controls */}
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 fs-focus-group">
           {OPTIONAL_PERMISSION_CARDS.map((card) => {
             const Icon = card.icon;
             const isAllowed = permissions[card.key];
             return (
               <div
                 key={card.key}
-                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`fs-focus-item p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isAllowed
                     ? "bg-emerald-950/15 border-emerald-500/40"
                     : "bg-[#080d1a] border-[#1a243d]"

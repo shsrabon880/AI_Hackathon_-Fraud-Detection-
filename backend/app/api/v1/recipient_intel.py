@@ -450,9 +450,9 @@ def phone_intelligence_lookup(
     ]
 
     recommended_action = (
-        "Hold & Escalate — Multiple high-risk indicators detected. Verify out-of-band before sending funds."
-        if risk_score >= 70
-        else ("Request Verification — Incomplete verification or moderate velocity anomaly." if risk_score >= 31 else "Low Risk — Safe to proceed under standard monitoring.")
+        "Critical Risk (80–100%) — Automatic Rejection Triggered."
+        if risk_score >= 80
+        else "Normal / Review Risk (0–79%) — Proceed with standard review and confirmation workflow."
     )
 
     evidence_sources = [

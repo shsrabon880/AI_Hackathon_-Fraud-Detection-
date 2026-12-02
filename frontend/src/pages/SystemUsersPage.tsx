@@ -55,9 +55,9 @@ export const SystemUsersPage: React.FC = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 fs-focus-group">
         {users.map((u) => (
-          <div key={u.id} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4">
+          <div key={u.id} className="fs-focus-item bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center text-purple-200 font-bold">

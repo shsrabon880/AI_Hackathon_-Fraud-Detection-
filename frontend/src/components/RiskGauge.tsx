@@ -18,18 +18,17 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
   const nx = cx + needleLen * Math.cos(angleRad);
   const ny = cy + needleLen * Math.sin(angleRad);
 
-  const scoreColor =
-    clamped >= 70 ? "#ef4444" : clamped >= 31 ? "#f97316" : "#22c55e";
+  const scoreColor = clamped >= 80 ? "#ef4444" : "#6366f1";
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full select-none">
       <svg viewBox="0 0 280 160" className="w-full max-w-[275px] overflow-visible">
         <defs>
           <linearGradient id="fsGaugeGrad" x1="0%" y1="100%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#22c55e" />
-            <stop offset="35%" stopColor="#eab308" />
-            <stop offset="68%" stopColor="#f97316" />
-            <stop offset="100%" stopColor="#ef4444" />
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="78%" stopColor="#6366f1" />
+            <stop offset="80%" stopColor="#ef4444" />
+            <stop offset="100%" stopColor="#dc2626" />
           </linearGradient>
           <filter id="needleGlow">
             <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor={scoreColor} floodOpacity="0.8" />
@@ -102,7 +101,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
 
       <div
         className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-400"
-        title="0–30 Low Risk, 31–69 Medium Risk, 70–100 High Risk"
+        title="0–79% Normal / Review Risk, 80–100% Critical Risk (5s Auto-Rejection)"
       >
         <span>Risk Score</span>
         <Info className="w-3.5 h-3.5 text-slate-500" />

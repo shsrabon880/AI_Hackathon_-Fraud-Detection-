@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.agents.orchestrator import run_agentic_decision_workflow
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
-from app.api.v1.notifications import emit_notification
 from app.core.config import get_settings
 from app.core.security import mask_account
 from app.db.database import get_db
@@ -22,9 +21,16 @@ from app.ingestion.statement_parser import (
     parse_pdf_statement,
     validate_upload_file,
 )
-from app.ml.risk_engine import classify_risk, score_transaction
+from app.ml.risk_engine import (
+    AUTO_REJECT_DELAY_SECONDS,
+    CRITICAL_RISK_THRESHOLD,
+    classify_risk,
+    classify_risk_decision,
+    score_transaction,
+)
 from app.models.models import Device, IPIntelligence, RiskAssessment, SecurityAlert, Transaction, User
 from app.schemas.schemas import HumanDecisionRequest, TierDecisionRequest, TransactionCreateRequest
+from app.services.transaction_lifecycle import emit_notification, enforce_expired_critical_transactions
 
 router = APIRouter(prefix="/transactions", tags=["Transaction History"])
 settings = get_settings()
@@ -92,17 +98,16 @@ def _apply_filters(
 
 
 def _classify_tier(score: float) -> tuple[str, int, str]:
-    """Central three-tier risk decision routing (0-29% Low, 30-79% Confirm/Reject, 80-100% Auto-Reject)."""
-    if score < 30.0:
-        return "AUTO_APPROVED", 1, "Completed"
-    if score < 80.0:
-        return "PENDING_USER_APPROVAL", 2, "Pending Review"
-    return "AUTO_REJECTED", 3, "Auto-Rejected"
+    """Central two-level risk routing (0–79% Normal / Review Risk, 80–100% Critical Risk 5s auto-reject)."""
+    d = classify_risk_decision(score)
+    return d["tier"], d["tier_number"], d["initial_status"]
 
 
 def _serialize_tx(tx: Transaction, include_assessment: bool = False, device_obj: Optional[Device] = None) -> dict:
     ts = _normalize_dt(tx.tx_timestamp)
     tier_code, tier_num, _ = _classify_tier(tx.risk_score)
+    deadline_iso = _normalize_dt(tx.auto_reject_deadline).isoformat() if tx.auto_reject_deadline else None
+    rejected_iso = _normalize_dt(tx.auto_rejected_at).isoformat() if tx.auto_rejected_at else None
     out = {
         "id": tx.id,
         "tx_ref": tx.tx_ref,
@@ -124,9 +129,12 @@ def _serialize_tx(tx: Transaction, include_assessment: bool = False, device_obj:
         "latitude": tx.latitude,
         "longitude": tx.longitude,
         "risk_score": tx.risk_score,
-        "risk_level": tx.risk_level,
+        "risk_level": classify_risk(tx.risk_score),
+        "risk_category": classify_risk(tx.risk_score),
         "tier": tier_code,
         "tier_number": tier_num,
+        "auto_reject_deadline": deadline_iso,
+        "auto_rejected_at": rejected_iso,
         "is_demo_data": tx.is_demo_data,
         "forensics": {
             "device_model": device_obj.device_model if device_obj else "Web Client",
@@ -158,9 +166,14 @@ def _serialize_tx(tx: Transaction, include_assessment: bool = False, device_obj:
 def _compute_analytics(items: List[Transaction]) -> dict:
     total = len(items)
     total_vol = round(sum(t.amount for t in items), 2)
-    successful = sum(1 for t in items if t.status == "Completed")
-    failed = sum(1 for t in items if t.status == "Failed")
-    suspicious = sum(1 for t in items if t.risk_score >= 70 or t.status in ("Flagged", "Pending Review"))
+    successful = sum(1 for t in items if t.status in ("Completed", "Approved by User"))
+    failed = sum(1 for t in items if t.status in ("Failed", "Auto-Rejected", "Rejected by User"))
+    suspicious = sum(
+        1
+        for t in items
+        if t.risk_score >= CRITICAL_RISK_THRESHOLD
+        or t.status in ("Flagged", "Pending Auto-Rejection", "Auto-Rejected")
+    )
     avg_amt = round(total_vol / total, 2) if total else 0.0
 
     daily_map = defaultdict(lambda: {"date": "", "count": 0, "volume": 0.0, "suspicious": 0})
@@ -169,7 +182,7 @@ def _compute_analytics(items: List[Transaction]) -> dict:
         daily_map[d]["date"] = d
         daily_map[d]["count"] += 1
         daily_map[d]["volume"] = round(daily_map[d]["volume"] + t.amount, 2)
-        if t.risk_score >= 70:
+        if t.risk_score >= CRITICAL_RISK_THRESHOLD:
             daily_map[d]["suspicious"] += 1
 
     daily_series = [daily_map[k] for k in sorted(daily_map.keys())]
@@ -261,8 +274,11 @@ def _evaluate_and_store_tx(
     tier_code, _tier_num, tier_status = _classify_tier(effective_score)
 
     final_status = status_val
-    if simulated_risk_score is not None or status_val == "Completed":
+    auto_reject_deadline = None
+    if simulated_risk_score is not None or status_val in ("Completed", "Processing"):
         final_status = tier_status
+    if effective_score >= CRITICAL_RISK_THRESHOLD and final_status == "Pending Auto-Rejection":
+        auto_reject_deadline = _normalize_dt(tx_timestamp) + timedelta(seconds=AUTO_REJECT_DELAY_SECONDS)
 
     tx = Transaction(
         user_id=user.id,
@@ -285,6 +301,7 @@ def _evaluate_and_store_tx(
         longitude=longitude or (ip_intel.longitude if ip_intel else None),
         risk_score=effective_score,
         risk_level=effective_level,
+        auto_reject_deadline=auto_reject_deadline,
         is_demo_data=is_demo_data,
         source_file_hash=source_file_hash,
     )
@@ -293,9 +310,9 @@ def _evaluate_and_store_tx(
     db.refresh(tx)
 
     rec_action = (
-        "Auto-Approved (<50ms)"
-        if tier_code == "AUTO_APPROVED"
-        else ("Await User Approval (Approve / Not Approve)" if tier_code == "PENDING_USER_APPROVAL" else "Auto-Rejected & Session Locked")
+        "Normal / Review Workflow"
+        if tier_code == "NORMAL_REVIEW"
+        else "Critical Alert & 5s Automatic Rejection"
     )
 
     db.add(
@@ -314,31 +331,18 @@ def _evaluate_and_store_tx(
             agent_rationale=agent_res["agent_rationale"],
         )
     )
-    if tier_code == "PENDING_USER_APPROVAL":
-        db.add(
-            SecurityAlert(
-                user_id=user.id,
-                transaction_id=tx.id,
-                device_id=matched_device.id if matched_device else None,
-                severity="high",
-                title=f"Suspicious Activity — User Approval Required ({tx.tx_ref})",
-                description=f"Transaction of {currency} {amount:,.0f} to {recipient_name} scored {effective_score}%. Waiting for user approval.",
-                status="open",
-                is_demo_data=is_demo_data,
-            )
-        )
-    elif tier_code == "AUTO_REJECTED":
-        if matched_device and matched_device.trust_status != "trusted":
-            matched_device.trust_status = "blocked"
-            matched_device.unusual_tx_count += 1
+    if effective_score >= CRITICAL_RISK_THRESHOLD:
         db.add(
             SecurityAlert(
                 user_id=user.id,
                 transaction_id=tx.id,
                 device_id=matched_device.id if matched_device else None,
                 severity="critical",
-                title=f"CRITICAL FRAUD ALERT — Auto-Rejected ({tx.tx_ref})",
-                description=f"Unauthorized critical-risk transfer ({effective_score}%) from IP {ip_address or 'Unknown'} blocked automatically.",
+                title=f"CRITICAL FRAUD ALERT — Pending 5s Auto-Rejection ({tx.tx_ref})",
+                description=(
+                    f"Suspicious critical-risk transfer ({effective_score:.0f}%) from IP "
+                    f"{ip_address or 'Unknown'} detected. Automatic rejection in 5 seconds."
+                ),
                 status="open",
                 is_demo_data=is_demo_data,
             )
@@ -346,23 +350,49 @@ def _evaluate_and_store_tx(
     db.commit()
     db.refresh(tx)
 
-    if effective_score >= 80.0:
+    if effective_score >= CRITICAL_RISK_THRESHOLD:
         emit_notification(
             db,
             user_id=user.id,
             category="critical_risk",
             severity="critical",
-            title=f"CRITICAL FRAUD ALERT ({effective_score}% Risk)",
-            message=f"Pending transfer {tx.tx_ref} ({currency} {amount:,.0f} to {recipient_name}) was auto-rejected.",
+            title=f"FraudShield Critical Alert ({effective_score:.0f}% Risk)",
+            message=(
+                f"Suspicious transaction {tx.tx_ref} ({currency} {amount:,.2f} to {recipient_name}) "
+                f"detected! Automatic rejection initiated (5s countdown)."
+            ),
+            transaction_id=tx.id,
+            tx_ref=tx.tx_ref,
+            event_type="critical_alert",
+            risk_score=effective_score,
+            risk_category=effective_level,
+            transaction_amount=amount,
+            currency=currency,
+            transaction_status="Automatic Rejection Initiated",
+            dedupe_key=f"tx:{tx.id}:critical_alert",
+            force_transaction_lifecycle=True,
         )
-    elif effective_score >= 30.0:
+    else:
         emit_notification(
             db,
             user_id=user.id,
-            category="fraud_alert",
-            severity="high",
-            title=f"Fraud Alert: Review Required ({effective_score}% Risk)",
-            message=f"Transfer {tx.tx_ref} ({currency} {amount:,.0f} to {recipient_name}) paused for your Confirm/Reject decision.",
+            category="tx_review",
+            severity="info",
+            title=f"FinSphere AI – Transaction Update ({tx.tx_ref})",
+            message=(
+                f"Transaction detected: {currency} {amount:,.2f} to {recipient_name} · "
+                f"Risk {effective_score:.0f}% ({effective_level}) · Status: {tx.status}"
+            ),
+            transaction_id=tx.id,
+            tx_ref=tx.tx_ref,
+            event_type="tx_processing",
+            risk_score=effective_score,
+            risk_category=effective_level,
+            transaction_amount=amount,
+            currency=currency,
+            transaction_status=tx.status,
+            dedupe_key=f"tx:{tx.id}:tx_processing",
+            force_transaction_lifecycle=True,
         )
 
     return tx, matched_device
@@ -384,6 +414,7 @@ def list_transactions(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     items = _apply_filters(
         db,
         user,
@@ -536,6 +567,7 @@ def get_transaction_detail(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     tx = db.query(Transaction).filter(Transaction.id == tx_id, Transaction.user_id == user.id).first()
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found.")
@@ -596,35 +628,141 @@ def handle_tier_decision(
     _=Depends(verify_csrf_if_cookie_auth),
     db: Session = Depends(get_db),
 ):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     tx = db.query(Transaction).filter(Transaction.id == tx_id, Transaction.user_id == user.id).first()
     if not tx or not tx.assessment:
         raise HTTPException(status_code=404, detail="Transaction not found.")
 
     dev = db.query(Device).filter(Device.id == tx.device_id).first() if tx.device_id else None
 
-    if tx.risk_score >= 80.0 and payload.action == "APPROVE":
+    if tx.risk_score >= CRITICAL_RISK_THRESHOLD and payload.action == "APPROVE":
         raise HTTPException(
             status_code=403,
-            detail="Critical risk transactions (80-100%) are automatically rejected by security policy and cannot be overridden.",
+            detail="Critical risk transactions (80–100%) are automatically rejected by security policy and cannot be approved.",
         )
 
+    if tx.status in ("Auto-Rejected", "Rejected by User"):
+        if payload.action == "APPROVE":
+            raise HTTPException(
+                status_code=409,
+                detail="Transaction has already been rejected and cannot be approved.",
+            )
+        return _serialize_tx(tx, include_assessment=True, device_obj=dev)
+
     if payload.action == "APPROVE":
-        tx.status = "Approved by User"
+        updated = (
+            db.query(Transaction)
+            .filter(
+                Transaction.id == tx.id,
+                Transaction.user_id == user.id,
+                Transaction.status.notin_(("Auto-Rejected", "Rejected by User")),
+            )
+            .update({"status": "Approved by User"}, synchronize_session="fetch")
+        )
+        db.commit()
+        if updated != 1:
+            raise HTTPException(status_code=409, detail="Transaction state changed; approval rejected.")
+        db.refresh(tx)
         tx.assessment.human_decision = "Approved by User"
         tx.assessment.reviewed_by = user.email
-        audit_action = "TIER2_USER_APPROVED"
+        audit_action = "TX_USER_APPROVED"
+        emit_notification(
+            db,
+            user_id=user.id,
+            category="tx_review",
+            severity="info",
+            title=f"Transaction Approved ({tx.tx_ref})",
+            message=(
+                f"Transaction {tx.tx_ref} ({tx.currency} {tx.amount:,.2f} to {tx.recipient_name}) "
+                f"was approved. Status: Approved by User."
+            ),
+            transaction_id=tx.id,
+            tx_ref=tx.tx_ref,
+            event_type="tx_approved",
+            risk_score=tx.risk_score,
+            risk_category=classify_risk(tx.risk_score),
+            transaction_amount=tx.amount,
+            currency=tx.currency,
+            transaction_status="Approved by User",
+            dedupe_key=f"tx:{tx.id}:tx_approved",
+            force_transaction_lifecycle=True,
+        )
     elif payload.action == "NOT_APPROVE":
-        tx.status = "Rejected by User"
+        updated = (
+            db.query(Transaction)
+            .filter(
+                Transaction.id == tx.id,
+                Transaction.user_id == user.id,
+                Transaction.status.notin_(("Auto-Rejected", "Rejected by User")),
+            )
+            .update({"status": "Rejected by User", "auto_rejected_at": datetime.now(timezone.utc)}, synchronize_session="fetch")
+        )
+        db.commit()
+        if updated != 1:
+            db.refresh(tx)
+            return _serialize_tx(tx, include_assessment=True, device_obj=dev)
+        db.refresh(tx)
         tx.assessment.human_decision = "Rejected by User"
         tx.assessment.reviewed_by = user.email
         if dev:
             dev.trust_status = "suspicious"
             dev.unusual_tx_count += 1
-        audit_action = "TIER2_USER_REJECTED"
+        audit_action = "TX_USER_REJECTED"
+        emit_notification(
+            db,
+            user_id=user.id,
+            category="critical_risk" if tx.risk_score >= CRITICAL_RISK_THRESHOLD else "fraud_alert",
+            severity="critical" if tx.risk_score >= CRITICAL_RISK_THRESHOLD else "warning",
+            title=f"Transaction Rejected ({tx.tx_ref})",
+            message=(
+                f"Transaction {tx.tx_ref} ({tx.currency} {tx.amount:,.2f} to {tx.recipient_name}) "
+                f"was cancelled/rejected by account owner."
+            ),
+            transaction_id=tx.id,
+            tx_ref=tx.tx_ref,
+            event_type="tx_rejected",
+            risk_score=tx.risk_score,
+            risk_category=classify_risk(tx.risk_score),
+            transaction_amount=tx.amount,
+            currency=tx.currency,
+            transaction_status="Rejected by User",
+            dedupe_key=f"tx:{tx.id}:tx_rejected",
+            force_transaction_lifecycle=True,
+        )
     else:
-        tx.assessment.human_decision = "Alert Confirmed by User"
+        # CONFIRM_ALERT checks deadline enforcement and marks alert acknowledged/rejected atomically
+        if tx.status == "Pending Auto-Rejection":
+            updated = (
+                db.query(Transaction)
+                .filter(Transaction.id == tx.id, Transaction.user_id == user.id, Transaction.status == "Pending Auto-Rejection")
+                .update({"status": "Auto-Rejected", "auto_rejected_at": datetime.now(timezone.utc)}, synchronize_session="fetch")
+            )
+            db.commit()
+            db.refresh(tx)
+        tx.assessment.human_decision = "Auto-Rejected (Critical Alert)"
         tx.assessment.reviewed_by = user.email
-        audit_action = "TIER3_ALERT_CONFIRMED"
+        audit_action = "CRITICAL_ALERT_CONFIRMED"
+        emit_notification(
+            db,
+            user_id=user.id,
+            category="critical_risk",
+            severity="critical",
+            title=f"Transaction Rejected ({tx.tx_ref})",
+            message=(
+                f"Critical-risk transaction {tx.tx_ref} ({tx.currency} {tx.amount:,.2f}, "
+                f"Risk {tx.risk_score:.0f}%) was rejected."
+            ),
+            transaction_id=tx.id,
+            tx_ref=tx.tx_ref,
+            event_type="tx_rejected",
+            risk_score=tx.risk_score,
+            risk_category=classify_risk(tx.risk_score),
+            transaction_amount=tx.amount,
+            currency=tx.currency,
+            transaction_status=tx.status,
+            dedupe_key=f"tx:{tx.id}:tx_rejected",
+            force_transaction_lifecycle=True,
+        )
 
     db.commit()
     write_audit_log(
@@ -647,18 +785,53 @@ def submit_human_decision(
     _=Depends(verify_csrf_if_cookie_auth),
     db: Session = Depends(get_db),
 ):
+    enforce_expired_critical_transactions(db, user_id=user.id)
     tx = db.query(Transaction).filter(Transaction.id == tx_id, Transaction.user_id == user.id).first()
     if not tx or not tx.assessment:
         raise HTTPException(status_code=404, detail="Transaction assessment not found.")
+    if tx.risk_score >= CRITICAL_RISK_THRESHOLD and payload.decision == "Approved":
+        raise HTTPException(
+            status_code=403,
+            detail="Critical risk transactions (80–100%) cannot be approved.",
+        )
+    if tx.status in ("Auto-Rejected", "Rejected by User") and payload.decision == "Approved":
+        raise HTTPException(
+            status_code=409,
+            detail="Rejected transactions cannot be re-approved.",
+        )
     tx.assessment.human_decision = payload.decision
     tx.assessment.reviewed_by = user.email
     if payload.decision == "Approved":
         tx.status = "Completed"
+        ev_type = "tx_approved"
+        sev = "info"
     elif payload.decision == "Confirmed Fraud":
         tx.status = "Flagged"
+        ev_type = "tx_rejected"
+        sev = "critical"
     else:
         tx.status = "Pending Review"
+        ev_type = "tx_status_changed"
+        sev = "warning"
     db.commit()
+    emit_notification(
+        db,
+        user_id=user.id,
+        category="critical_risk" if tx.risk_score >= CRITICAL_RISK_THRESHOLD else "tx_review",
+        severity=sev,
+        title=f"Transaction Status Updated ({tx.tx_ref})",
+        message=f"Transaction {tx.tx_ref} ({tx.currency} {tx.amount:,.2f}) status changed to {tx.status}.",
+        transaction_id=tx.id,
+        tx_ref=tx.tx_ref,
+        event_type=ev_type,
+        risk_score=tx.risk_score,
+        risk_category=classify_risk(tx.risk_score),
+        transaction_amount=tx.amount,
+        currency=tx.currency,
+        transaction_status=tx.status,
+        dedupe_key=f"tx:{tx.id}:status:{tx.status}",
+        force_transaction_lifecycle=True,
+    )
     write_audit_log(
         db,
         user_id=user.id,

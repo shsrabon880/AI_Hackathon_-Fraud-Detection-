@@ -1,5 +1,7 @@
 from typing import Any, Dict, List
 
+from app.ml.risk_engine import CRITICAL_RISK_THRESHOLD, classify_risk
+
 
 def run_agentic_decision_workflow(
     *,
@@ -13,11 +15,11 @@ def run_agentic_decision_workflow(
     """
     Controlled Agentic Orchestration Pipeline:
     1. RiskAnalysisAgent -> fuses ML, Graph, IP, and Device signals.
-    2. DecisionAgent -> selects a bounded, policy-compliant recommendation.
+    2. DecisionAgent -> enforces centralized 2-level classification (0-79% Normal / Review Risk, 80-100% Critical Risk).
     3. CommunicationAgent -> generates clear human-readable security guidance.
 
-    GUARDRAIL: AI never executes autonomous real-bank holds without an explicit
-    authorized provider API and human approval.
+    GUARDRAIL: Auto-rejection applies only to FraudShield pending authorization; external bank/MFS holds
+    depend on authorized provider API confirmation.
     """
     # Weighted ensemble score
     rule_score = 15.0
@@ -32,32 +34,23 @@ def run_agentic_decision_workflow(
     rule_score = min(100.0, rule_score)
 
     overall_score = round(min(100.0, (0.55 * ml_score) + (0.20 * graph_score) + (0.25 * rule_score)), 1)
+    risk_level = classify_risk(overall_score)
 
-    if overall_score < 30:
-        risk_level = "Low Risk"
-        recommended_action = "Approve"
-        notification_title = "Transaction Verified (Low Risk 0-29%)"
+    if overall_score < CRITICAL_RISK_THRESHOLD:
+        recommended_action = "Normal / Review Workflow"
+        notification_title = f"Transaction Update ({overall_score}% Normal / Review Risk)"
+        top_drivers = ", ".join(f["label"] for f in feature_explanations[:2]) or "Routine signals"
         rationale = (
-            "ML behavioral scoring, device trust, and network IP checks all fall within normal bounds. "
-            "No suspicious graph patterns detected."
-        )
-    elif overall_score < 80:
-        risk_level = "Medium Risk"
-        recommended_action = "Confirm or Reject Required"
-        notification_title = "Fraud Alert: Verification Required (30-79%)"
-        top_drivers = ", ".join(f["label"] for f in feature_explanations[:2])
-        rationale = (
-            f"Suspicious activity detected (score {overall_score}/100) driven primarily by: {top_drivers}. "
-            "Explicit user confirmation or rejection required before proceeding."
+            f"Transaction scored {overall_score}/100 (Normal / Review Risk, 0–79%). "
+            f"Key evaluated factors: {top_drivers}. Proceeds under standard review and authorization workflow without automatic rejection."
         )
     else:
-        risk_level = "Critical Risk"
-        recommended_action = "Auto-Reject & Audit"
-        notification_title = "FRAUD ALERT: Critical Risk Auto-Rejected (80-100%)"
-        top_drivers = ", ".join(f["label"] for f in feature_explanations[:3])
+        recommended_action = "Critical Alert & 5s Auto-Rejection"
+        notification_title = f"FRAUD ALERT: Critical Risk ({overall_score}%)"
+        top_drivers = ", ".join(f["label"] for f in feature_explanations[:3]) or "Multiple high-risk anomalies"
         rationale = (
-            f"Critical fraud probability ({overall_score}/100) triggered by {top_drivers}. "
-            "Pending FraudShield authorization automatically rejected. Note: External bank/MFS holds depend on authorized provider API support."
+            f"Critical fraud probability ({overall_score}/100, 80–100%) triggered by {top_drivers}. "
+            "Automatic rejection initiated with 5-second countdown. Note: External bank/MFS holds depend on authorized provider API support."
         )
 
     return {
@@ -70,7 +63,7 @@ def run_agentic_decision_workflow(
         "agent_rationale": rationale,
         "communication_preview": {
             "title": notification_title,
-            "requires_human_approval": overall_score >= 70,
+            "requires_human_approval": overall_score >= CRITICAL_RISK_THRESHOLD,
             "automated_bank_hold_executed": False,
         },
     }
