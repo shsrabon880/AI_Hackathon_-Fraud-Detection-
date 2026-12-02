@@ -107,17 +107,11 @@ export const ConnectorsPage: React.FC = () => {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Connections</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Connect Bangladesh banks & MFS wallets via authorized sandbox APIs or upload CSV/PDF
-            statements.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-white">Connections</h1>
 
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
           <ShieldAlert className="w-4 h-4 shrink-0" />
-          <span>Zero Credential Policy: We never ask for bank passwords, PINs, or OTP codes.</span>
+          <span>Never enter banking passwords, PINs, or OTPs.</span>
         </div>
       </div>
 
@@ -309,8 +303,7 @@ export const ConnectorsPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Authorized OAuth / Sandbox connection. Only enter the last 4 digits or a masked reference
-              identifier for labeling. <strong className="text-amber-300">Never enter banking passwords, PINs, or OTPs.</strong>
+              Sandbox link only. <strong className="text-amber-300">Never enter passwords, PINs, or OTPs.</strong>
             </p>
             <form onSubmit={handleConnect} className="space-y-4">
               <div>
@@ -360,8 +353,7 @@ export const ConnectorsPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Upload a `.csv` or text-based `.pdf` statement (max 5 MB). Records are validated,
-              deduplicated by transaction reference, and scored by FraudShield AI.
+              Upload `.csv` or `.pdf` statement (max 5 MB).
             </p>
             <form onSubmit={handleUploadStatement} className="space-y-4">
               <input

@@ -179,12 +179,7 @@ export const TransactionHistoryPage: React.FC = () => {
     <div className="space-y-5">
       {/* Header & Top 3 Time Filter Pills (7d / 30d / All) */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Transaction History</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Monitor financial transfers across connected banks & MFS wallets with AI explainability.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-white">Transaction History</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex p-1 rounded-lg bg-[#0d1322] border border-[#1d2842]">
@@ -451,8 +446,7 @@ export const TransactionHistoryPage: React.FC = () => {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
-                    No transactions match your current filter. Import a CSV/PDF statement or evaluate
-                    a transfer.
+                    No transactions found.
                   </td>
                 </tr>
               )}

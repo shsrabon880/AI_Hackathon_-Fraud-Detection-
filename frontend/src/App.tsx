@@ -71,7 +71,7 @@ const ProtectedShell: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#060913] flex items-center justify-center text-sm text-slate-400">
-        Initializing FinSphere AI – FraudShield...
+        Loading...
       </div>
     );
   }
@@ -91,8 +91,8 @@ const ProtectedShell: React.FC = () => {
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Desktop Top Utility Bar: Language Selector + Real-Time Notification Center */}
           <div className="hidden md:flex h-12 px-6 border-b border-[#141b2e] bg-[#080c17]/75 items-center justify-between gap-3">
-            <span className="text-[11px] font-medium text-slate-400 tracking-wide">
-              FinSphere AI – FraudShield • Predict. Explain. Prevent. Protect.
+            <span className="text-xs font-semibold text-slate-300 tracking-wide">
+              FinSphere AI – FraudShield
             </span>
             <div className="flex items-center gap-3 fs-focus-group">
               <div className="fs-focus-nav rounded-lg">

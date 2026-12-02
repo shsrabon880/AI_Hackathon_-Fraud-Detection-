@@ -705,29 +705,24 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
               activePopup.eventType === "tx_processing" &&
               activePopup.transactionId &&
               activePopup.transactionId > 0 && (
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[11px] text-slate-400">
-                    Normal / Review workflow (0–79%)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busyDecision}
-                      onClick={() => handlePopupAction("NOT_APPROVE")}
-                      className="px-2.5 py-1 rounded-lg bg-[#151d36] hover:bg-red-500/20 border border-slate-600/50 hover:border-red-500/40 text-[11px] font-semibold text-slate-200 transition-colors"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyDecision}
-                      onClick={() => handlePopupAction("APPROVE")}
-                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 transition-colors"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Confirm</span>
-                    </button>
-                  </div>
+                <div className="flex items-center justify-end gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={busyDecision}
+                    onClick={() => handlePopupAction("NOT_APPROVE")}
+                    className="px-2.5 py-1 rounded-lg bg-[#151d36] hover:bg-red-500/20 border border-slate-600/50 hover:border-red-500/40 text-[11px] font-semibold text-slate-200 transition-colors"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyDecision}
+                    onClick={() => handlePopupAction("APPROVE")}
+                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Confirm</span>
+                  </button>
                 </div>
               )
             )}
@@ -736,7 +731,7 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
               <div className="flex items-center justify-between text-[11px] text-red-200 pt-0.5">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-red-400" />
-                  <span>Protected: Transaction automatically rejected on backend.</span>
+                  <span>Auto-rejected on backend.</span>
                 </span>
               </div>
             )}

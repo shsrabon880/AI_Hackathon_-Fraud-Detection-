@@ -256,15 +256,10 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <UserCheck className="w-6 h-6 text-[#a78bfa]" />
-          <span>{t("profile_title")}</span>
-        </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Manage your private profile, language preference, notifications, and password security.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+        <UserCheck className="w-6 h-6 text-[#a78bfa]" />
+        <span>{t("profile_title")}</span>
+      </h1>
 
       {notice && (
         <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
@@ -453,8 +448,7 @@ export const ProfilePage: React.FC = () => {
             <span>{t("delete_account")}</span>
           </div>
           <p className="text-slate-400 leading-relaxed">
-            Permanently remove your private workspace, connected sandbox accounts, and transaction
-            ledger. Re-authentication required.
+            Permanently delete your account and all data.
           </p>
           <input
             type="password"

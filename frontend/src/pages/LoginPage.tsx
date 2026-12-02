@@ -291,7 +291,7 @@ export const LoginPage: React.FC = () => {
               href="#live-mobile-monitor"
               className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
             >
-              3-Tier Risk Engine
+              Risk Engine
             </a>
             <a
               href="#live-mobile-monitor"
@@ -440,7 +440,7 @@ export const LoginPage: React.FC = () => {
                   Access Granted
                 </h3>
                 <p className="text-xs text-slate-300 mt-1.5">
-                  Welcome back. Redirecting to your vault...
+                  Redirecting...
                 </p>
                 <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-300 font-mono">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
@@ -495,7 +495,7 @@ export const LoginPage: React.FC = () => {
                   </div>
 
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Enter the 6-digit security code sent to
+                    Code sent to
                   </p>
                   <div className="mt-1 flex items-center justify-center gap-2">
                     <span className="font-mono text-xs font-semibold text-white truncate max-w-[210px]">
@@ -518,7 +518,7 @@ export const LoginPage: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-medium text-slate-300">6-Digit Security Code</label>
+                    <label className="text-xs font-medium text-slate-300">Verification Code</label>
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-mono ${
                         otpExpiresLeft > 0 ? "text-amber-300" : "text-red-400"
@@ -588,8 +588,7 @@ export const LoginPage: React.FC = () => {
                   {submitting ? "Verifying Vault Access..." : t("verify_email")}
                 </button>
 
-                <div className="flex items-center justify-between pt-1 text-xs">
-                  <span className="text-slate-400">Didn&apos;t receive the code?</span>
+                <div className="flex items-center justify-end pt-1 text-xs">
                   <button
                     type="button"
                     disabled={resendCooldownLeft > 0 || submitting}

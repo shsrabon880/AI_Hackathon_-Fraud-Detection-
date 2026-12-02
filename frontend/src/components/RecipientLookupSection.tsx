@@ -259,21 +259,12 @@ export const RecipientLookupSection: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header + Judge Demo Mode Toggle */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-purple-400">
-            <FileSearch className="w-3.5 h-3.5" />
-            <span>Recipient Intelligence Center</span>
-          </div>
-          <h1 className="text-2xl font-bold text-white mt-0.5">
-            Phone &amp; Bank Account Risk Lookup
-          </h1>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Evaluate recipient trustworthiness, verify supported bank accounts, inspect authorized or
-            demonstration transaction relationships, and review explainable evidence before transferring funds.
-          </p>
-        </div>
+      {/* Header + Demo Mode Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <FileSearch className="w-6 h-6 text-purple-400" />
+          <span>Recipient Risk Lookup</span>
+        </h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0d1322] border border-[#1d2842] text-xs text-slate-200 cursor-pointer">
@@ -286,7 +277,7 @@ export const RecipientLookupSection: React.FC = () => {
                 if (activeTab === "phone") lookupPhone(phoneInput, next);
               }}
             />
-            <span>Judge Demo Mode (DEMO DATA)</span>
+            <span>Demo Mode</span>
           </label>
           <button
             type="button"
@@ -311,7 +302,7 @@ export const RecipientLookupSection: React.FC = () => {
               }`}
             >
               <Phone className="w-3.5 h-3.5" />
-              <span>Phone Number Intelligence</span>
+              <span>Phone Lookup</span>
             </button>
             <button
               type="button"
@@ -321,12 +312,12 @@ export const RecipientLookupSection: React.FC = () => {
               }`}
             >
               <Landmark className="w-3.5 h-3.5" />
-              <span>Bank Account Verification &amp; Risk Lookup</span>
+              <span>Bank Account Lookup</span>
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-slate-400 font-semibold">Judge Scenarios:</span>
+            <span className="text-slate-400 font-semibold">Presets:</span>
             {JUDGE_SCENARIOS.map((sc) => (
               <button
                 key={sc.id}
@@ -375,12 +366,12 @@ export const RecipientLookupSection: React.FC = () => {
                 disabled={loadingPhone}
                 className="px-4 py-2 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-xs font-semibold text-white"
               >
-                {loadingPhone ? "Analyzing..." : "Inspect Phone Number"}
+                {loadingPhone ? "Analyzing..." : "Inspect"}
               </button>
             </form>
 
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="text-slate-400 font-medium">Consented Demo Profiles (DEMO DATA):</span>
+              <span className="text-slate-400 font-medium">Demo Profiles:</span>
               {TEAM_DEMO_CHIPS.map((c) => (
                 <button
                   key={c.phone}
@@ -413,12 +404,12 @@ export const RecipientLookupSection: React.FC = () => {
             className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[#182238] text-xs"
           >
             <div className="md:col-span-4 space-y-1.5">
-              <label className="text-slate-400 block">Step 1: Search &amp; Select Bank</label>
+              <label className="text-slate-400 block">Bank</label>
               <input
                 type="text"
                 value={bankSearch}
                 onChange={(e) => setBankSearch(e.target.value)}
-                placeholder="Filter bank name..."
+                placeholder="Filter bank..."
                 className="w-full px-3 py-1.5 rounded-lg bg-[#080c17] border border-[#1d2842] text-white mb-1"
               />
               <div className="flex items-center gap-2">
@@ -438,7 +429,7 @@ export const RecipientLookupSection: React.FC = () => {
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-slate-400 block">Step 2: Bank Account Number</label>
+              <label className="text-slate-400 block">Account Number</label>
               <input
                 type="text"
                 required
@@ -447,16 +438,15 @@ export const RecipientLookupSection: React.FC = () => {
                 placeholder="e.g. 100234567890"
                 className="w-full px-3 py-2 rounded-lg bg-[#080c17] border border-[#243252] text-white font-mono"
               />
-              <div className="text-[10px] text-slate-500">Masked automatically in logs</div>
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-slate-400 block">Account Holder (Optional) &amp; Type</label>
+              <label className="text-slate-400 block">Holder &amp; Type</label>
               <input
                 type="text"
                 value={holderName}
                 onChange={(e) => setHolderName(e.target.value)}
-                placeholder="Optional authorized name"
+                placeholder="Account holder (optional)"
                 className="w-full px-3 py-1.5 rounded-lg bg-[#080c17] border border-[#1d2842] text-white mb-1"
               />
               <select
@@ -477,7 +467,7 @@ export const RecipientLookupSection: React.FC = () => {
                 disabled={loadingBank}
                 className="w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-white font-semibold"
               >
-                {loadingBank ? "Verifying..." : "Verify & Analyze"}
+                {loadingBank ? "Verifying..." : "Verify"}
               </button>
             </div>
           </form>
@@ -630,19 +620,14 @@ export const RecipientLookupSection: React.FC = () => {
           {/* Recipient Transaction Intelligence */}
           <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Authorized &amp; Demo Transaction Relationship History
-                </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  {phoneData.transaction_intelligence.privacy_notice}
-                </p>
-              </div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Transaction History
+              </h3>
               <input
                 type="text"
                 value={txFilter}
                 onChange={(e) => setTxFilter(e.target.value)}
-                placeholder="Filter ref, bank, location..."
+                placeholder="Filter..."
                 className="px-3 py-1.5 rounded-lg bg-[#080c17] border border-[#1d2842] text-xs text-white"
               />
             </div>
@@ -733,7 +718,7 @@ export const RecipientLookupSection: React.FC = () => {
                   {filteredPhoneTxs.length === 0 && (
                     <tr>
                       <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
-                        No authorized or demonstration transactions found for this number.
+                        No transactions found.
                       </td>
                     </tr>
                   )}
@@ -786,7 +771,7 @@ export const RecipientLookupSection: React.FC = () => {
 
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Available Bank Risk Indicators
+                Risk Indicators
               </div>
               {bankData.risk_indicators.map((ind: string) => (
                 <div

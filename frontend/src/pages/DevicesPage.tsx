@@ -48,19 +48,7 @@ export const DevicesPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Device Intelligence</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Detect unknown devices, IP mismatches, failed auth attempts, and suspicious endpoints.
-          </p>
-        </div>
-        <div className="px-3 py-2 rounded-lg bg-[#0d1322] border border-[#1d2842] text-[11px] text-slate-300 flex items-center gap-2 max-w-lg">
-          <Info className="w-4 h-4 text-blue-400 shrink-0" />
-          <span>
-            Browser sessions cannot access SIM, phone numbers, or restricted hardware IDs. Unavailable
-            fields honestly display <strong>Not Available</strong> unless supplied by an authorized mobile app.
-          </span>
-        </div>
+        <h1 className="text-2xl font-bold text-white">Device Intelligence</h1>
       </div>
 
       <div className="space-y-4 fs-focus-group">

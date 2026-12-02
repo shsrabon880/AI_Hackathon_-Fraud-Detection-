@@ -61,12 +61,7 @@ export const SessionsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Sessions</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Inspect active and historical sessions. Revoking sessions requires password re-authentication.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-white">Sessions</h1>
 
         <button
           type="button"
@@ -172,8 +167,7 @@ export const SessionsPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Confirm your account password to revoke{" "}
-              {reauthAction.type === "others" ? "all other active sessions" : "this session"}.
+              Enter password to confirm.
             </p>
             {error && (
               <div className="p-2 rounded bg-red-500/10 border border-red-500/30 text-xs text-red-300">

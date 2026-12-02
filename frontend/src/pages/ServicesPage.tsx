@@ -33,12 +33,7 @@ export const ServicesPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Services</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Live operational health, latency, and throughput of FraudShield backend services.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold text-white">Services</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 fs-focus-group">
         {services.map((s) => (

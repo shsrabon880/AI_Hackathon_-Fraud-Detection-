@@ -209,19 +209,16 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
               <div className="rounded-2xl bg-gradient-to-br from-[#0e1528] via-[#0b1020] to-[#11132b] border border-[#1f2c4a] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Monitoring Status
+                    Status
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/30 text-indigo-300">
-                    Simulated Demo
+                    Demo
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-bold text-white">Real-Time Guard Active</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      Behavioral • Rule • Graph Engine
-                    </div>
                   </div>
                   <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
                     <Activity className="w-5 h-5 text-emerald-400" />
@@ -234,12 +231,12 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                     <div className="text-[10px] font-bold text-emerald-400">Verified</div>
                   </div>
                   <div className="rounded-lg bg-[#080c17] border border-[#1a2338] py-1.5 px-1">
-                    <div className="text-[9px] text-slate-400">Risk Floor</div>
-                    <div className="text-[10px] font-bold text-indigo-300">0–100 AI</div>
+                    <div className="text-[9px] text-slate-400">Risk</div>
+                    <div className="text-[10px] font-bold text-indigo-300">0–100</div>
                   </div>
                   <div className="rounded-lg bg-[#080c17] border border-[#1a2338] py-1.5 px-1">
-                    <div className="text-[9px] text-slate-400">Protection</div>
-                    <div className="text-[10px] font-bold text-purple-300">3-Tier</div>
+                    <div className="text-[9px] text-slate-400">Engine</div>
+                    <div className="text-[10px] font-bold text-purple-300">Active</div>
                   </div>
                 </div>
               </div>
@@ -248,48 +245,35 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
               <div className="rounded-2xl bg-[#0b101e] border border-[#19233b] p-3 flex-1 flex flex-col justify-between">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Demo Activity Feed
+                    Activity
                   </span>
-                  <span className="text-[9px] text-slate-500 font-mono">Cycle #{cycleIndex + 1}</span>
+                  <span className="text-[9px] text-slate-500 font-mono">#{cycleIndex + 1}</span>
                 </div>
 
                 <div className="space-y-2 flex-1">
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-[#070b14] border border-[#151e33]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#070b14] border border-[#151e33]">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <div>
-                        <div className="text-[11px] font-semibold text-slate-200">Session Baseline</div>
-                        <div className="text-[9px] text-slate-500">IP &amp; Device Fingerprint OK</div>
-                      </div>
+                      <div className="text-[11px] font-semibold text-slate-200">Session Baseline</div>
                     </div>
                     <span className="text-[10px] font-mono text-emerald-400">Safe</span>
                   </div>
 
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-[#070b14] border border-[#151e33]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#070b14] border border-[#151e33]">
                     <div className="flex items-center gap-2">
                       <Smartphone className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                      <div>
-                        <div className="text-[11px] font-semibold text-slate-200">Account Watch</div>
-                        <div className="text-[9px] text-slate-500">bKash • Nagad • Bank Sync</div>
-                      </div>
+                      <div className="text-[11px] font-semibold text-slate-200">Account Watch</div>
                     </div>
                     <span className="text-[10px] font-mono text-indigo-300">Active</span>
                   </div>
 
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-[#070b14] border border-[#151e33]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#070b14] border border-[#151e33]">
                     <div className="flex items-center gap-2">
                       <ArrowUpRight className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      <div>
-                        <div className="text-[11px] font-semibold text-slate-200">Next Event Ready</div>
-                        <div className="text-[9px] text-slate-500">Sequential Stream Active</div>
-                      </div>
+                      <div className="text-[11px] font-semibold text-slate-200">Live Stream</div>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400">Demo</span>
+                    <span className="text-[10px] font-mono text-slate-400">Ready</span>
                   </div>
-                </div>
-
-                <div className="mt-2 pt-2 border-t border-[#151e33] text-center text-[9px] text-slate-500">
-                  Simulated demo stream • Not real customer data
                 </div>
               </div>
             </div>
@@ -310,7 +294,7 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/20 border border-red-400/50 text-[10px] font-extrabold uppercase tracking-widest text-red-200">
                       <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-ping" />
-                      <span>SIMULATED ALERT</span>
+                      <span>DEMO ALERT</span>
                     </span>
                     <span className="text-[10px] font-mono font-bold text-red-300/90">
                       {currentTx.time}
@@ -349,14 +333,10 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                         />
                       </div>
                     </div>
-
-                    <p className="text-xs text-red-100/90 leading-snug px-1">
-                      Suspicious transaction activity detected.
-                    </p>
                   </div>
 
                   {/* Bottom Status Strip */}
-                  <div className="space-y-2 pt-2 border-t border-red-500/25">
+                  <div className="pt-2 border-t border-red-500/25">
                     <div className="flex items-center justify-between rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-xs">
                       <span className="flex items-center gap-1.5 font-semibold text-red-200">
                         <AlertOctagon className="w-3.5 h-3.5 text-red-400" />
@@ -365,9 +345,6 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                       <span className="font-extrabold uppercase tracking-wider text-red-300">
                         Critical
                       </span>
-                    </div>
-                    <div className="text-center text-[9.5px] text-red-300/75 font-medium">
-                      Simulated security demonstration • Auto-clearing
                     </div>
                   </div>
                 </div>
@@ -393,11 +370,11 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                         <BellRing className="w-3.5 h-3.5 text-white" />
                       </div>
                       <div className="text-[11px] font-bold text-white leading-tight">
-                        FinSphere AI – Transaction Notification
+                        FinSphere AI Alert
                       </div>
                     </div>
                     <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/35 text-[8.5px] font-bold uppercase tracking-wider text-indigo-200 shrink-0">
-                      Simulated
+                      Demo
                     </span>
                   </div>
 
@@ -414,11 +391,11 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                   {/* Readable Transaction Details */}
                   <div className="space-y-1.5 text-[11px] bg-[#080d1b]/90 rounded-xl border border-[#1b2745] p-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-400">Transaction ID:</span>
+                      <span className="text-slate-400">ID:</span>
                       <span className="font-mono font-bold text-slate-100">{currentTx.id}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-400">Transaction Type:</span>
+                      <span className="text-slate-400">Type:</span>
                       <span className="font-semibold text-slate-200">{currentTx.type}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -436,11 +413,6 @@ export const SmartphoneMonitorDemo: React.FC<SmartphoneMonitorDemoProps> = ({
                         <span>{currentTx.status}</span>
                       </span>
                     </div>
-                  </div>
-
-                  <div className="text-center text-[9px] text-slate-400">
-                    Simulated demonstration transaction • Cycle {cycleIndex + 1} of{" "}
-                    {SIMULATED_TRANSACTIONS.length}
                   </div>
                 </div>
               </div>

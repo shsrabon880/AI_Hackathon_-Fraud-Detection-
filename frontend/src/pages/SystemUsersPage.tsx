@@ -43,15 +43,10 @@ export const SystemUsersPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-white">System Users</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Role-Based Access Control (RBAC), account status, connected accounts, and security posture.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-white">System Users</h1>
         <span className="px-3 py-1.5 rounded-lg bg-[#0d1322] border border-[#1d2842] text-xs text-slate-300 flex items-center gap-2">
           <Users className="w-4 h-4 text-purple-400" />
-          {isAdminView ? "Admin Directory View" : "Personal Profile View (Owner Isolated)"}
+          {isAdminView ? "Admin View" : "Personal View"}
         </span>
       </div>
 

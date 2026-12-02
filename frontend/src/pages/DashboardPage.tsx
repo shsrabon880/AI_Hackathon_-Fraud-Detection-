@@ -108,18 +108,18 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-2 text-xs text-slate-400">
           {intel.is_demo_data && (
             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
-              DEMO THREAT INTELLIGENCE
+              DEMO
             </span>
           )}
           <span>
-            Monitored Transactions:{" "}
+            Monitored:{" "}
             <strong className="text-white">{data.user_summary.monitored_transactions}</strong> · Flagged:{" "}
             <strong className="text-red-400">{data.user_summary.high_risk_transactions}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">Inspect IP Telemetry:</span>
+          <span className="text-xs text-slate-400">IP:</span>
           <select
             value={selectedIp}
             onChange={(e) => setSelectedIp(e.target.value)}
@@ -138,10 +138,7 @@ export const DashboardPage: React.FC = () => {
       <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <Zap className="w-4 h-4 text-purple-400 shrink-0" />
-          <span className="font-semibold text-white">Risk Classification Simulator:</span>
-          <span className="text-slate-400 hidden sm:inline">
-            Normal / Review Risk (0–79% Review Workflow) and Critical Risk (80–100% 5s Auto-Rejection)
-          </span>
+          <span className="font-semibold text-white">Risk Simulator</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 fs-focus-group">
@@ -151,7 +148,7 @@ export const DashboardPage: React.FC = () => {
             onClick={() => handleQuickTest("normal")}
             className="fs-focus-nav px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-300 transition-colors"
           >
-            {testingPreset === "normal" ? "Running..." : "Test Normal / Review (45%)"}
+            {testingPreset === "normal" ? "Running..." : "Normal (45%)"}
           </button>
           <button
             type="button"
@@ -159,16 +156,16 @@ export const DashboardPage: React.FC = () => {
             onClick={() => handleQuickTest("critical")}
             className="fs-focus-nav px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/45 text-xs font-semibold text-red-300 transition-colors"
           >
-            {testingPreset === "critical" ? "Running..." : "Test Critical Risk (92%)"}
+            {testingPreset === "critical" ? "Running..." : "Critical (92%)"}
           </button>
           <button
             type="button"
             onClick={triggerAlarmTest}
-            title="Unlock & preview Web Audio security alarm"
+            title="Preview alarm"
             className="fs-focus-nav px-2.5 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1e2945] border border-[#2a395c] text-xs text-slate-300 flex items-center gap-1"
           >
             <Volume2 className="w-3.5 h-3.5 text-purple-300" />
-            <span>Test Audio</span>
+            <span>Audio</span>
           </button>
         </div>
       </div>
@@ -200,15 +197,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-red-400 uppercase mb-1">
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Fraud Detection</span>
-            </div>
             <h1 className="text-3xl font-bold tracking-tight text-white">Fraud Detection</h1>
-            <p className="text-sm text-slate-400 mt-1 max-w-xl">
-              Identify suspicious activity and high-risk IP addresses in real-time to protect your
-              financial platform.
-            </p>
 
             {/* Inline 3-metric bar */}
             <div className="mt-4 inline-grid grid-cols-3 gap-5 px-4 py-3 rounded-lg bg-[#080c17] border border-[#1b253d] whitespace-nowrap">
@@ -294,11 +283,10 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
             <span
-              className="text-[11px] text-slate-400 flex items-center gap-1"
-              title={intel.geo_location.privacy_notice}
+              className="text-slate-400 flex items-center"
+              title={intel.geo_location.privacy_notice || "Approximate IP Location"}
             >
               <Info className="w-3.5 h-3.5 text-slate-500" />
-              <span>Approximate IP Location</span>
             </span>
           </div>
 
@@ -456,7 +444,6 @@ export const DashboardPage: React.FC = () => {
                 {intel.recommendation.summary}
               </p>
               <div className="text-xs">
-                <div className={`font-semibold ${levelTextColor}`}>Recommended Action:</div>
                 <div className={`font-bold ${levelTextColor}`}>{intel.recommendation.action}</div>
               </div>
             </div>

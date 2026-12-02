@@ -91,12 +91,7 @@ export const SecurityPoliciesPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Security Policies</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Configure MFA, brute-force lockout, session expiration, alerts, and inspect enforced OWASP protections.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold text-white">Security Policies</h1>
 
       {notice && (
         <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
@@ -217,8 +212,7 @@ export const SecurityPoliciesPage: React.FC = () => {
           {!policy.mfa_configured ? (
             <>
               <p className="text-xs text-slate-400">
-                Protect your account with a time-based 6-digit authenticator code (Google Authenticator
-                or Authy). Secrets are encrypted at rest with Fernet AES.
+                Enable 6-digit authenticator verification.
               </p>
               {!mfaSecret ? (
                 <button
@@ -279,7 +273,7 @@ export const SecurityPoliciesPage: React.FC = () => {
       <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-6">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300 mb-4">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Enforced Backend Security Architecture (OWASP Aligned)</span>
+          <span>Active Security Controls</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {policy.enforced_controls.map((c) => (

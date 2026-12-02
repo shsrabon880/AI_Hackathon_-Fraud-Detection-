@@ -166,15 +166,10 @@ export const GraphNetworkView: React.FC = () => {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Network className="w-6 h-6 text-purple-400" />
-            <span>Graph Relationship Network</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Interactive multi-entity fraud ring visualizer. Click any node, path, or finding card to inspect details.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <Network className="w-6 h-6 text-purple-400" />
+          <span>Graph Network</span>
+        </h1>
 
         <div className="flex items-center gap-2.5">
           <div className="px-3.5 py-2 rounded-lg bg-[#0d1322] border border-[#1d2842] text-xs text-slate-200 flex items-center gap-3">
@@ -700,13 +695,9 @@ export const GraphNetworkView: React.FC = () => {
           ) : (
             <div className="my-auto text-center text-xs text-slate-400 space-y-2 py-10">
               <Cpu className="w-8 h-8 text-purple-400 mx-auto opacity-80" />
-              <div>Click any entity node or arrow in the graph to inspect its connections and risk details.</div>
+              <div>Select a node or edge to inspect.</div>
             </div>
           )}
-
-          <div className="text-[10.5px] text-slate-500 pt-2 border-t border-[#182238]">
-            {graph.architecture_note}
-          </div>
         </div>
       </div>
 
@@ -714,7 +705,7 @@ export const GraphNetworkView: React.FC = () => {
       <div className="space-y-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
           <AlertTriangle className="w-4 h-4 text-amber-400" />
-          <span>Detected Graph Patterns &amp; Fraud Ring Signals (Click to Focus)</span>
+          <span>Detected Graph Patterns</span>
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {graph.findings.map((f, idx) => (
