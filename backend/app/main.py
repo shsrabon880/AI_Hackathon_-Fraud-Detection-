@@ -22,15 +22,18 @@ from app.api.v1 import (
     recipient_intel,
     services,
     sessions,
+    storage,
     transactions,
     users,
 )
 from app.core.config import get_settings
+from app.core.knowledge_base import KNOWLEDGE_BASE_ENTRIES
 from app.mcp_server import handle_mcp_websocket_message, mcp
 from app.db.database import Base, SessionLocal, engine, ensure_sqlite_schema, get_db
 from app.db.seed import seed_initial_data
 from app.models.models import ServiceHealth
 from app.services.transaction_lifecycle import enforce_expired_critical_transactions
+from app.services.vector_store import ensure_knowledge_vectors_indexed
 
 settings = get_settings()
 
@@ -56,6 +59,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_initial_data(db)
+        ensure_knowledge_vectors_indexed(db, KNOWLEDGE_BASE_ENTRIES)
     finally:
         db.close()
     worker = asyncio.create_task(_critical_auto_reject_loop())
@@ -80,6 +84,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=settings.tunnel_origin_regex,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
@@ -159,6 +164,7 @@ app.include_router(intelligence.router, prefix=API_PREFIX)
 app.include_router(recipient_intel.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(consents.router, prefix=API_PREFIX)
+app.include_router(storage.router, prefix=API_PREFIX)
 
 
 @app.websocket("/ws/mcp")

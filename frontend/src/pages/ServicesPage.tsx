@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity, RefreshCw, Server } from "lucide-react";
+import { Activity, Database, RefreshCw, Server } from "lucide-react";
 import { api } from "../services/api";
 
 interface ServiceItem {
@@ -14,12 +14,31 @@ interface ServiceItem {
   records_processed: number;
 }
 
+interface StorageTargetStatus {
+  target: string;
+  backend: string;
+  indexed_vectors?: number;
+  stored_objects?: number;
+  local_documents?: number;
+  local_kv_keys?: number;
+  redis_connected?: boolean;
+  neo4j_connected?: boolean;
+  mongodb_connected?: boolean;
+  connected?: boolean;
+  details?: string;
+}
+
 export const ServicesPage: React.FC = () => {
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [storageTargets, setStorageTargets] = useState<StorageTargetStatus[]>([]);
 
   const load = async () => {
-    const res = await api.request<{ items: ServiceItem[] }>("/api/v1/services");
-    setServices(res.items);
+    const [svcRes, storageRes] = await Promise.all([
+      api.request<{ items: ServiceItem[] }>("/api/v1/services"),
+      api.request<{ targets: StorageTargetStatus[] }>("/api/v1/storage/status").catch(() => ({ targets: [] })),
+    ]);
+    setServices(svcRes.items);
+    setStorageTargets(storageRes.targets || []);
   };
 
   useEffect(() => {
@@ -87,6 +106,38 @@ export const ServicesPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {storageTargets.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <Database className="w-4 h-4 text-sky-400" />
+            <span>Active Storage Targets ({storageTargets.length})</span>
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {storageTargets.map((st) => (
+              <div
+                key={st.target}
+                className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-white">{st.target}</span>
+                  <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[11px] font-mono">
+                    {st.backend}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-400">
+                  {st.indexed_vectors !== undefined && `Indexed vectors: ${st.indexed_vectors}`}
+                  {st.stored_objects !== undefined && `Stored objects: ${st.stored_objects}`}
+                  {st.local_documents !== undefined && `Stored telemetry docs: ${st.local_documents}`}
+                  {st.local_kv_keys !== undefined && `Active KV keys: ${st.local_kv_keys}`}
+                  {st.neo4j_connected !== undefined && (st.neo4j_connected ? "Neo4j Bolt live" : "NetworkX property graph active")}
+                  {st.details && st.details}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -10,22 +10,16 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.db.database import get_db
 from app.models.models import AuditLog, User, UserSession
-
-
-# In-memory sliding window rate limiter (production upgrade path: Redis)
-_rate_buckets: Dict[str, List[float]] = defaultdict(list)
+from app.services.cache_store import check_sliding_window_rate_limit
 
 
 def check_rate_limit(key: str, max_requests: int, window_seconds: int = 60) -> None:
-    now = time.time()
-    bucket = _rate_buckets[key]
-    _rate_buckets[key] = [ts for ts in bucket if now - ts < window_seconds]
-    if len(_rate_buckets[key]) >= max_requests:
+    allowed, _ = check_sliding_window_rate_limit(key, max_requests, window_seconds)
+    if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Rate limit exceeded. Please wait a moment and try again.",
         )
-    _rate_buckets[key].append(now)
 
 
 def write_audit_log(

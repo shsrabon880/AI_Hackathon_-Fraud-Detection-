@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowUpDown,
   Download,
+  FileCode2,
   FileSpreadsheet,
+  FileText,
   Plus,
   Search,
   ShieldAlert,
@@ -256,33 +258,33 @@ export const TransactionHistoryPage: React.FC = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
               Daily Transaction Volume & Frequency
             </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  api.downloadFile(
-                    `/api/v1/transactions/export/csv?range=${range}`,
-                    `fraudshield_statement_${range}.csv`
-                  )
-                }
-                className="px-3 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1c2742] border border-[#243252] text-xs text-slate-200 flex items-center gap-1.5"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Export CSV</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  api.downloadFile(
-                    `/api/v1/transactions/export/pdf?range=${range}`,
-                    `fraudshield_statement_${range}.pdf`
-                  )
-                }
-                className="px-3 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1c2742] border border-[#243252] text-xs text-slate-200 flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5 text-red-400" />
-                <span>Export PDF</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { label: "Export CSV", path: "csv", ext: "csv", Icon: FileSpreadsheet, tint: "text-emerald-400" },
+                { label: "Export PDF", path: "pdf", ext: "pdf", Icon: Download, tint: "text-red-400" },
+                { label: "JSONL", path: "jsonl", ext: "jsonl", Icon: FileCode2, tint: "text-sky-400" },
+                { label: "MD", path: "markdown", ext: "md", Icon: FileText, tint: "text-violet-400" },
+                { label: "XML", path: "xml", ext: "xml", Icon: FileCode2, tint: "text-amber-400" },
+                { label: "YAML", path: "yaml", ext: "yaml", Icon: FileCode2, tint: "text-cyan-400" },
+                { label: "HTML", path: "html", ext: "html", Icon: FileText, tint: "text-pink-400" },
+                { label: "AVRO", path: "avro", ext: "avro", Icon: Download, tint: "text-indigo-400" },
+                { label: "PB", path: "protobuf", ext: "pb", Icon: Download, tint: "text-teal-400" },
+              ].map(({ label, path, ext, Icon, tint }) => (
+                <button
+                  key={path}
+                  type="button"
+                  onClick={() =>
+                    api.downloadFile(
+                      `/api/v1/transactions/export/${path}?range=${range}`,
+                      `fraudshield_statement_${range}.${ext}`
+                    )
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1c2742] border border-[#243252] text-[11px] font-medium text-slate-200 flex items-center gap-1.5"
+                >
+                  <Icon className={`w-3.5 h-3.5 ${tint}`} />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
           </div>
           <div className="h-44">
@@ -696,9 +698,12 @@ export const TransactionHistoryPage: React.FC = () => {
                   <option>Dutch-Bangla Bank Limited</option>
                 </select>
               </div>
+              <p className="text-[11px] text-slate-400">
+                Formats: <code>.csv</code>, <code>.pdf</code>, <code>.xlsx</code>, <code>.jsonl</code>, <code>.xml</code>, <code>.yaml</code>, <code>.html</code>, <code>.md</code>, <code>.avro</code>, <code>.pb</code>, Images (<code>.png/.jpg/.webp</code>)
+              </p>
               <input
                 type="file"
-                accept=".csv,.pdf"
+                accept=".csv,.pdf,.xlsx,.jsonl,.xml,.yaml,.yml,.html,.htm,.md,.avro,.pb,.png,.jpg,.jpeg,.webp"
                 required
                 onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                 className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#2e2259] file:text-white"

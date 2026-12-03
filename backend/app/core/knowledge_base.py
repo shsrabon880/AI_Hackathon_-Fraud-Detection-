@@ -438,31 +438,47 @@ def retrieve_knowledge_entries(
     query: str,
     last_topic: str | None = None,
     top_k: int = 3,
+    db: Any = None,
 ) -> tuple[list[dict[str, Any]], str | None]:
-    """Retrieve the most relevant source-grounded knowledge base entries for a user query."""
+    """Retrieve the most relevant knowledge entries using hybrid keyword + Vector DB cosine similarity."""
     q = (query or "").strip().lower()
-    scored: list[tuple[int, dict[str, Any]]] = []
+    topic_scores: dict[str, float] = {}
+    entry_by_topic = {entry["topic"]: entry for entry in KNOWLEDGE_BASE_ENTRIES}
 
     for entry in KNOWLEDGE_BASE_ENTRIES:
-        score = 0
+        score = 0.0
         for kw in entry["keywords"]:
             if kw in q:
-                # Longer keyword matches carry higher specificity weight
-                score += 3 if len(kw) > 5 else 2
+                score += 3.0 if len(kw) > 5 else 2.0
         if score > 0:
-            scored.append((score, entry))
+            topic_scores[entry["topic"]] = score
 
-    scored.sort(key=lambda item: item[0], reverse=True)
+    if db is not None and q:
+        try:
+            from app.services.vector_store import ensure_knowledge_vectors_indexed, query_semantic_vectors
+
+            ensure_knowledge_vectors_indexed(db, KNOWLEDGE_BASE_ENTRIES)
+            vec_hits = query_semantic_vectors(db, q, top_k=top_k)
+            for hit in vec_hits:
+                if hit["similarity"] >= 0.14:
+                    topic_scores[hit["topic"]] = topic_scores.get(hit["topic"], 0.0) + round(hit["similarity"] * 6.0, 3)
+        except Exception:
+            pass
+
+    scored = sorted(
+        ((sc, entry_by_topic[topic]) for topic, sc in topic_scores.items() if topic in entry_by_topic),
+        key=lambda item: item[0],
+        reverse=True,
+    )
 
     # If the user asked a pronoun follow-up ("How does it work?", "Where can I find it?") and we have last_topic:
-    if (not scored or is_follow_up_query(q)) and last_topic:
-        for entry in KNOWLEDGE_BASE_ENTRIES:
-            if entry["topic"] == last_topic:
-                primary = [entry]
-                for _, other in scored[: top_k - 1]:
-                    if other["topic"] != entry["topic"]:
-                        primary.append(other)
-                return primary, last_topic
+    if (not scored or is_follow_up_query(q)) and last_topic and last_topic in entry_by_topic:
+        primary_entry = entry_by_topic[last_topic]
+        primary = [primary_entry]
+        for _, other in scored[: max(0, top_k - 1)]:
+            if other["topic"] != primary_entry["topic"]:
+                primary.append(other)
+        return primary, last_topic
 
     if not scored:
         return [], last_topic

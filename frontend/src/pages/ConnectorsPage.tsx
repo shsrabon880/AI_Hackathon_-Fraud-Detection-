@@ -353,12 +353,12 @@ export const ConnectorsPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Upload `.csv` or `.pdf` statement (max 5 MB).
+              Upload `.csv`, `.pdf`, `.xlsx`, `.jsonl`, `.xml`, `.yaml`, `.html`, `.md`, `.avro`, `.pb`, or receipt image (`.png`, `.jpg`, `.webp`) — max 5 MB.
             </p>
             <form onSubmit={handleUploadStatement} className="space-y-4">
               <input
                 type="file"
-                accept=".csv,.pdf"
+                accept=".csv,.pdf,.xlsx,.jsonl,.xml,.yaml,.yml,.html,.htm,.md,.avro,.pb,.png,.jpg,.jpeg,.webp"
                 required
                 onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                 className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#2e2259] file:text-white"

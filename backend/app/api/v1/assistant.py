@@ -485,6 +485,7 @@ def _answer_general_or_conversational_query(
     user: User,
     live_ctx: dict[str, Any],
     last_topic: str | None,
+    db: Session | None = None,
 ) -> tuple[str, str | None, list[dict[str, str]]]:
     """
     Source-grounded RAG + Conversational Intelligence Engine that handles:
@@ -572,7 +573,7 @@ def _answer_general_or_conversational_query(
             )
 
     # 4. RAG Knowledge Base Retrieval for Website / Feature / Workflow questions
-    kb_entries, best_topic = retrieve_knowledge_entries(q, last_topic=last_topic, top_k=2)
+    kb_entries, best_topic = retrieve_knowledge_entries(q, last_topic=last_topic, top_k=2, db=db)
     if kb_entries:
         sections: list[str] = []
         matched_topics: list[str] = []
@@ -945,7 +946,7 @@ def chat_with_assistant(
         nav_actions = get_navigation_actions_for_topics(["investigation", "transactions"], detected_lang)
         source_label = "FraudShield Live Transaction Forensic Engine"
     else:
-        kb_entries, kb_topic = retrieve_knowledge_entries(raw_msg, last_topic=last_topic, top_k=3)
+        kb_entries, kb_topic = retrieve_knowledge_entries(raw_msg, last_topic=last_topic, top_k=3, db=db)
         llm_reply = _call_external_llm_if_configured(
             user_message=raw_msg,
             lang=detected_lang,
@@ -966,6 +967,7 @@ def chat_with_assistant(
                 user=user,
                 live_ctx=live_ctx,
                 last_topic=last_topic,
+                db=db,
             )
             source_label = "FraudShield RAG & Live Telemetry Engine"
 

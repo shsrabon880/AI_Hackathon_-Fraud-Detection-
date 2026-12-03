@@ -1,14 +1,17 @@
 import csv
+import html as html_lib
 import io
 import json
 import secrets
 import time
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from sqlalchemy.orm import Session
+import yaml
 
 from app.agents.orchestrator import run_agentic_decision_workflow
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
@@ -16,9 +19,19 @@ from app.core.config import get_settings
 from app.core.security import mask_account
 from app.db.database import get_db
 from app.graph.network_analyzer import analyze_transaction_graph
+from app.ingestion.binary_formats import serialize_transactions_avro, serialize_transactions_protobuf
 from app.ingestion.statement_parser import (
+    parse_avro_statement,
     parse_csv_statement,
+    parse_html_statement,
+    parse_image_statement,
+    parse_jsonl_statement,
+    parse_markdown_statement,
     parse_pdf_statement,
+    parse_protobuf_statement,
+    parse_xlsx_statement,
+    parse_xml_statement,
+    parse_yaml_statement,
     validate_upload_file,
 )
 from app.ml.risk_engine import (
@@ -31,6 +44,8 @@ from app.ml.risk_engine import (
 from app.models.models import Device, IPIntelligence, RiskAssessment, SecurityAlert, Transaction, User
 from app.schemas.schemas import HumanDecisionRequest, TierDecisionRequest, TransactionCreateRequest
 from app.services.automation_dispatcher import dispatch_fraud_workflow_event
+from app.services.nosql_store import insert_nosql_document
+from app.services.object_store import store_object_artifact
 from app.services.transaction_lifecycle import emit_notification, enforce_expired_critical_transactions
 
 router = APIRouter(prefix="/transactions", tags=["Transaction History"])
@@ -407,6 +422,26 @@ def _evaluate_and_store_tx(
             force_transaction_lifecycle=True,
         )
 
+    insert_nosql_document(
+        "fraud_telemetry",
+        {
+            "user_id": user.id,
+            "tx_ref": tx.tx_ref,
+            "amount": amount,
+            "currency": currency,
+            "risk_score": effective_score,
+            "risk_level": effective_level,
+            "ml_score": agent_res["ml_score"],
+            "graph_score": agent_res["graph_score"],
+            "rule_score": agent_res["rule_score"],
+            "workflow_trace": agent_res.get("workflow_trace", []),
+            "source_institution": tx.source_institution,
+            "recipient_masked": tx.recipient_account_masked,
+            "ip_address": ip_address,
+            "is_demo_data": is_demo_data,
+        },
+    )
+
     return tx, matched_device
 
 
@@ -570,6 +605,207 @@ def export_transactions_pdf(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.pdf"'},
+    )
+
+
+def _export_records(items: List[Transaction]) -> List[dict]:
+    """Serialize transaction ORM models into a normalized dictionary list for structured exports."""
+    rows = []
+    for t in items:
+        rows.append(
+            {
+                "tx_ref": t.tx_ref,
+                "tx_timestamp": _normalize_dt(t.tx_timestamp).isoformat(),
+                "amount": t.amount,
+                "currency": t.currency,
+                "tx_type": t.tx_type,
+                "sender_name": t.sender_name,
+                "recipient_name": t.recipient_name,
+                "recipient_account": t.recipient_account_masked,
+                "source_institution": t.source_institution,
+                "dest_institution": t.dest_institution,
+                "status": t.status,
+                "device": t.device_label,
+                "ip_address": t.ip_address,
+                "location_label": t.location_label,
+                "risk_score": t.risk_score,
+                "risk_level": t.risk_level,
+                "data_origin": "DEMO DATA" if t.is_demo_data else "USER IMPORTED",
+            }
+        )
+    return rows
+
+
+@router.get("/export/jsonl")
+def export_transactions_jsonl(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    lines = [json.dumps(rec, ensure_ascii=False) for rec in _export_records(items)]
+    return Response(
+        content="\n".join(lines) + ("\n" if lines else ""),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.jsonl"'},
+    )
+
+
+@router.get("/export/yaml")
+def export_transactions_yaml(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    payload = {
+        "platform": "FinSphere AI - FraudShield",
+        "range": range,
+        "account_holder": user.full_name,
+        "transactions": _export_records(items),
+    }
+    return Response(
+        content=yaml.safe_dump(payload, sort_keys=False, allow_unicode=True),
+        media_type="application/yaml; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.yaml"'},
+    )
+
+
+@router.get("/export/xml")
+def export_transactions_xml(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    root = ET.Element("finsphere_statement", {"range": range, "holder": user.user_code})
+    for rec in _export_records(items):
+        tx_el = ET.SubElement(root, "transaction")
+        for key, val in rec.items():
+            child = ET.SubElement(tx_el, key)
+            child.text = "" if val is None else str(val)
+    ET.indent(root, space="  ")
+    xml_bytes = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8")
+    return Response(
+        content=xml_bytes,
+        media_type="application/xml; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.xml"'},
+    )
+
+
+@router.get("/export/html")
+def export_transactions_html(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    analytics = _compute_analytics(items)
+    rows_html = []
+    for t in items:
+        ts = _normalize_dt(t.tx_timestamp).strftime("%Y-%m-%d %H:%M")
+        tier = "Critical Risk" if t.risk_score >= CRITICAL_RISK_THRESHOLD else "Normal / Review Risk"
+        badge_cls = "crit" if t.risk_score >= CRITICAL_RISK_THRESHOLD else "norm"
+        rows_html.append(
+            "<tr>"
+            f"<td>{html_lib.escape(t.tx_ref)}</td>"
+            f"<td>{ts}</td>"
+            f"<td>{html_lib.escape(t.currency)} {t.amount:,.2f}</td>"
+            f"<td>{html_lib.escape(t.tx_type)}</td>"
+            f"<td>{html_lib.escape(t.source_institution)}</td>"
+            f"<td>{html_lib.escape(t.recipient_name)}</td>"
+            f"<td><span class='{badge_cls}'>{t.risk_score:.0f}% ({tier})</span></td>"
+            f"<td>{html_lib.escape(t.status)}</td>"
+            "</tr>"
+        )
+    doc = (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/>"
+        "<title>FinSphere AI FraudShield Report</title>"
+        "<style>body{font-family:Segoe UI,Arial,sans-serif;background:#080d1a;color:#e2e8f0;padding:24px}"
+        "table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}"
+        "th,td{border:1px solid #1e293b;padding:8px 10px;text-align:left}"
+        "th{background:#0f172a;color:#93c5fd}.crit{color:#f87171;font-weight:700}.norm{color:#34d399}</style></head><body>"
+        f"<h1>FinSphere AI — FraudShield Investigation Report</h1>"
+        f"<p>Holder: {html_lib.escape(user.full_name)} ({html_lib.escape(user.user_code)}) | Range: {html_lib.escape(range.upper())} | "
+        f"Total Tx: {analytics['total_transactions']} | Volume: BDT {analytics['total_volume']:,.2f}</p>"
+        "<table><thead><tr><th>Tx Ref</th><th>Date (UTC)</th><th>Amount</th><th>Type</th>"
+        "<th>Source</th><th>Recipient</th><th>Risk</th><th>Status</th></tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody></table></body></html>"
+    )
+    return Response(
+        content=doc,
+        media_type="text/html; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.html"'},
+    )
+
+
+@router.get("/export/avro")
+def export_transactions_avro(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    avro_bytes = serialize_transactions_avro(_export_records(items))
+    return Response(
+        content=avro_bytes,
+        media_type="application/avro",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.avro"'},
+    )
+
+
+@router.get("/export/protobuf")
+def export_transactions_protobuf(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    pb_bytes = serialize_transactions_protobuf(_export_records(items))
+    return Response(
+        content=pb_bytes,
+        media_type="application/x-protobuf",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.pb"'},
+    )
+
+
+def _md_cell(value: object) -> str:
+    """Escape Markdown table pipes and newlines cleanly."""
+    return str(value if value is not None else "N/A").replace("|", "\\|").replace("\n", " ").strip()
+
+
+@router.get("/export/markdown")
+def export_transactions_markdown(
+    range: str = Query(default="all", pattern="^(7d|30d|all)$"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = _apply_filters(db, user, range, None, None, None, None, None, None, "tx_timestamp", "desc")
+    analytics = _compute_analytics(items)
+    lines = [
+        "# FinSphere AI — FraudShield Investigation Report",
+        "",
+        f"- **Account Holder:** {user.full_name} (`{user.user_code}`)",
+        f"- **Timeframe:** `{range.upper()}`",
+        f"- **Total Transactions:** {analytics['total_transactions']}",
+        f"- **Total Volume:** BDT {analytics['total_volume']:,.2f}",
+        f"- **Flagged / Critical:** {analytics['suspicious_transactions']}",
+        "",
+        "| Tx Ref | Date (UTC) | Amount | Type | Source | Recipient | Risk Score | Policy Tier | Status |",
+        "|---|---|---:|---|---|---|---:|---|---|",
+    ]
+    for t in items:
+        ts = _normalize_dt(t.tx_timestamp).strftime("%Y-%m-%d %H:%M")
+        tier = "Critical Risk" if t.risk_score >= CRITICAL_RISK_THRESHOLD else "Normal / Review Risk"
+        lines.append(
+            f"| {_md_cell(t.tx_ref)} | {ts} | {t.currency} {t.amount:,.2f} | "
+            f"{_md_cell(t.tx_type)} | {_md_cell(t.source_institution)} | "
+            f"{_md_cell(t.recipient_name)} | {t.risk_score:.0f}% | {tier} | {_md_cell(t.status)} |"
+        )
+    return Response(
+        content="\n".join(lines) + "\n",
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="fraudshield_statement_{range}.md"'},
     )
 
 
@@ -865,15 +1101,36 @@ async def upload_statement(
     db: Session = Depends(get_db),
 ):
     content = await file.read()
+    parser_map = {
+        ".csv": parse_csv_statement,
+        ".pdf": parse_pdf_statement,
+        ".xlsx": parse_xlsx_statement,
+        ".jsonl": parse_jsonl_statement,
+        ".xml": parse_xml_statement,
+        ".yaml": parse_yaml_statement,
+        ".yml": parse_yaml_statement,
+        ".html": parse_html_statement,
+        ".htm": parse_html_statement,
+        ".md": parse_markdown_statement,
+        ".avro": parse_avro_statement,
+        ".pb": parse_protobuf_statement,
+    }
     try:
         ext, file_hash = validate_upload_file(file.filename or "", content, settings.MAX_UPLOAD_SIZE_BYTES)
-        parsed = (
-            parse_csv_statement(content, institution, user.full_name)
-            if ext == ".csv"
-            else parse_pdf_statement(content, institution, user.full_name)
-        )
+        if ext in (".png", ".jpg", ".jpeg", ".webp"):
+            parsed = await parse_image_statement(content, ext, institution, user.full_name, settings)
+        else:
+            parsed = parser_map[ext](content, institution, user.full_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    artifact = store_object_artifact(
+        db,
+        user_id=user.id,
+        filename=file.filename or f"statement{ext}",
+        content=content,
+        content_type=file.content_type or "application/octet-stream",
+    )
 
     imported_count = 0
     skipped_duplicates = 0
@@ -909,6 +1166,20 @@ async def upload_statement(
         )
         imported_count += 1
 
+    insert_nosql_document(
+        "statement_imports",
+        {
+            "user_id": user.id,
+            "filename": file.filename,
+            "format_ext": ext,
+            "file_hash": file_hash,
+            "object_key": artifact.object_key,
+            "storage_backend": artifact.storage_backend,
+            "imported_count": imported_count,
+            "skipped_duplicates": skipped_duplicates,
+        },
+    )
+
     write_audit_log(
         db,
         user_id=user.id,
@@ -916,11 +1187,19 @@ async def upload_statement(
         action="STATEMENT_IMPORTED",
         resource_type="statement",
         resource_id=file_hash[:16],
-        details={"filename": file.filename, "imported": imported_count, "duplicates_skipped": skipped_duplicates},
+        details={
+            "filename": file.filename,
+            "object_key": artifact.object_key,
+            "storage_backend": artifact.storage_backend,
+            "imported": imported_count,
+            "duplicates_skipped": skipped_duplicates,
+        },
     )
     return {
         "filename": file.filename,
         "file_hash": file_hash[:16],
+        "object_key": artifact.object_key,
+        "storage_backend": artifact.storage_backend,
         "imported_count": imported_count,
         "skipped_duplicates": skipped_duplicates,
     }

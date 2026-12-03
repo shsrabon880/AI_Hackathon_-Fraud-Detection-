@@ -3,6 +3,8 @@ from typing import Any, Dict, List
 
 import networkx as nx
 
+from app.services.graph_store import sync_transactions_to_neo4j
+
 
 def analyze_transaction_graph(transactions: List[Any], devices: List[Any]) -> Dict[str, Any]:
     """
@@ -102,6 +104,7 @@ def analyze_transaction_graph(transactions: List[Any], devices: List[Any]) -> Di
         for u, v, data in G.edges(data=True)
     ]
 
+    sync_info = sync_transactions_to_neo4j(transactions)
     return {
         "graph_score": graph_score,
         "node_count": len(nodes_out),
@@ -109,5 +112,11 @@ def analyze_transaction_graph(transactions: List[Any], devices: List[Any]) -> Di
         "findings": findings,
         "nodes": nodes_out[:80],
         "edges": edges_out[:120],
-        "architecture_note": "Computed in-memory with NetworkX using Neo4j-compatible node/edge schema.",
+        "graph_backend": sync_info["backend"],
+        "neo4j_synced": sync_info["synced"],
+        "architecture_note": (
+            "Synchronized with Neo4j Cypher graph store and verified via NetworkX."
+            if sync_info["synced"]
+            else "Computed in-memory with NetworkX using Neo4j-compatible node/edge schema (set NEO4J_URI/NEO4J_PASSWORD to enable live Bolt sync)."
+        ),
     }

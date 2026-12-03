@@ -438,3 +438,33 @@ class AIMessage(Base):
     conversation = relationship("AIConversation", back_populates="messages")
 
 
+class VectorEmbedding(Base):
+    __tablename__ = "vector_embeddings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    doc_id = Column(String(120), unique=True, nullable=False, index=True)
+    namespace = Column(String(64), nullable=False, default="knowledge_base", index=True)
+    topic = Column(String(80), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    content_preview = Column(Text, nullable=False, default="")
+    embedding_json = Column(Text, nullable=False)
+    dimensions = Column(Integer, nullable=False, default=256)
+    provider = Column(String(64), nullable=False, default="dense-cosine-256")
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class ObjectArtifact(Base):
+    __tablename__ = "object_artifacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    object_key = Column(String(255), unique=True, nullable=False, index=True)
+    original_filename = Column(String(255), nullable=False)
+    content_type = Column(String(120), nullable=False, default="application/octet-stream")
+    byte_size = Column(Integer, nullable=False)
+    sha256_hash = Column(String(64), nullable=False, index=True)
+    storage_backend = Column(String(64), nullable=False, default="local_object_store")  # local_object_store | s3_r2
+    bucket = Column(String(128), nullable=False, default="finsphere-statements")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+

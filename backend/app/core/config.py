@@ -54,6 +54,25 @@ class Settings(BaseSettings):
     WORKFLOW_AUTOMATION_ENABLED: bool = True
     WORKFLOW_WEBHOOK_TIMEOUT_SECONDS: float = 3.0
 
+    # Storage Targets (Cache/KV, NoSQL, Vector DB, Object Storage, Graph DB)
+    REDIS_URL: str = ""
+    MONGODB_URI: str = ""
+    MONGODB_DB_NAME: str = "finsphere_fraudshield"
+    PINECONE_API_KEY: str = ""
+    PINECONE_INDEX_HOST: str = ""
+    S3_ENDPOINT_URL: str = ""
+    S3_BUCKET: str = ""
+    S3_REGION: str = "auto"
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    LOCAL_OBJECT_STORAGE_DIR: str = "data/object_storage"
+    LOCAL_NOSQL_DIR: str = "data/nosql_docs"
+    NEO4J_URI: str = ""
+    NEO4J_USER: str = "neo4j"
+    NEO4J_PASSWORD: str = ""
+    NEO4J_DATABASE: str = "neo4j"
+    ALLOW_TUNNEL_ORIGINS: bool = True
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -63,6 +82,12 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def tunnel_origin_regex(self) -> str | None:
+        if not self.ALLOW_TUNNEL_ORIGINS:
+            return None
+        return r"^https://.*\.(pinggy\.link|pinggy\.io|serveo\.net|serveousercontent\.com|loca\.lt|trycloudflare\.com|ngrok-free\.app)$"
 
 
 @lru_cache
