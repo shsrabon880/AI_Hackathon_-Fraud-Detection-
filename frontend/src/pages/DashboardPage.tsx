@@ -247,8 +247,8 @@ export const DashboardPage: React.FC = () => {
           className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 xl:gap-5 fs-focus-item fs-focus-critical fs-entry-card"
           style={{ "--fs-delay": "220ms" } as React.CSSProperties}
         >
-          {/* Large Red Shield with Magnifying Glass + Exclamation */}
-          <div className="relative w-20 h-20 xl:w-24 xl:h-24 shrink-0 flex items-center justify-center">
+          {/* Large Red Shield with Precision Security Scan Beam */}
+          <div className="relative w-20 h-20 xl:w-24 xl:h-24 shrink-0 flex items-center justify-center overflow-hidden rounded-2xl">
             <svg viewBox="0 0 96 96" className="w-full h-full drop-shadow-[0_0_18px_rgba(239,68,68,0.28)]">
               <path
                 d="M48 8L14 22V46C14 68 29 84 48 90C67 84 82 68 82 46V22L48 8Z"
@@ -259,6 +259,10 @@ export const DashboardPage: React.FC = () => {
                 strokeLinejoin="round"
               />
             </svg>
+            <div
+              aria-hidden="true"
+              className="fs-shield-scan pointer-events-none absolute inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-transparent via-red-400 to-transparent shadow-[0_0_10px_rgba(248,113,113,0.9)]"
+            />
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative">
                 <Search className="w-8 h-8 xl:w-10 xl:h-10 text-red-500 stroke-[2.5]" />
@@ -305,79 +309,216 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right-side Continuously Running Threat Radar + Live Signal Bars */}
+          {/* Right-side Enterprise Neural Telemetry & Orbital HUD */}
           <div
-            className={`flex items-center gap-3.5 px-4 py-3 xl:px-5 xl:py-4 rounded-2xl border shrink-0 transition-colors ${
+            className={`fs-keep-dark relative overflow-hidden flex items-center gap-3.5 px-4 py-3.5 xl:px-5 xl:py-4 rounded-2xl border shrink-0 transition-colors max-w-full ${
               isHigh
-                ? "bg-[#1a0a10]/90 border-red-500/40 shadow-[0_0_28px_rgba(239,68,68,0.16)]"
-                : "bg-[#0c1428]/90 border-indigo-500/40 shadow-[0_0_28px_rgba(99,102,241,0.16)]"
+                ? "bg-gradient-to-br from-[#1b0910]/95 via-[#13070c]/95 to-[#0b0609]/95 border-red-500/45 shadow-[0_0_32px_rgba(239,68,68,0.18)]"
+                : "bg-gradient-to-br from-[#0d152a]/95 via-[#0a1020]/95 to-[#070b17]/95 border-indigo-500/40 shadow-[0_0_32px_rgba(99,102,241,0.18)]"
             }`}
           >
-            {/* Rotating Continuous Radar */}
-            <div className="relative w-16 h-16 xl:w-20 xl:h-20 flex items-center justify-center shrink-0">
-              <div
-                className={`absolute inset-0 rounded-full border ${
-                  isHigh ? "border-red-500/40" : "border-indigo-400/40"
-                }`}
-              />
-              <div
-                className={`fs-radar-sweep absolute inset-2 rounded-full border border-dashed ${
-                  isHigh ? "border-red-400/45" : "border-indigo-400/45"
-                }`}
-                style={{ animationDuration: "14s", animationDirection: "reverse" }}
-              />
-              <div
-                className="fs-radar-sweep absolute inset-1 rounded-full"
-                style={{
-                  background: isHigh
-                    ? "conic-gradient(from 0deg, rgba(248,113,113,0.52) 0deg, rgba(239,68,68,0.14) 48deg, rgba(239,68,68,0) 88deg, transparent 360deg)"
-                    : "conic-gradient(from 0deg, rgba(129,140,248,0.52) 0deg, rgba(56,189,248,0.14) 48deg, rgba(99,102,241,0) 88deg, transparent 360deg)",
-                }}
-              />
+            {/* Subtle horizontal laser scan sheen */}
+            <div
+              aria-hidden="true"
+              className={`fs-hud-scan pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent ${
+                isHigh ? "via-red-400/10" : "via-sky-400/12"
+              } to-transparent skew-x-[-18deg]`}
+            />
+
+            {/* Precision Gyroscopic Orbital Core */}
+            <div className="relative w-16 h-16 xl:w-[74px] xl:h-[74px] flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 80 80" className="absolute inset-0 w-full h-full pointer-events-none">
+                {/* Outer dotted track */}
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="35"
+                  fill="none"
+                  stroke={isHigh ? "rgba(248,113,113,0.22)" : "rgba(129,140,248,0.22)"}
+                  strokeWidth="1"
+                  strokeDasharray="2 4"
+                />
+                {/* Clockwise segmented orbital arc with tracking node */}
+                <g className="fs-orbit-cw" style={{ transformOrigin: "40px 40px" }}>
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="29"
+                    fill="none"
+                    stroke={isHigh ? "rgba(248,113,113,0.75)" : "rgba(56,189,248,0.75)"}
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeDasharray="46 136"
+                  />
+                  <circle
+                    cx="40"
+                    cy="11"
+                    r="2.6"
+                    fill={isHigh ? "#fca5a5" : "#7dd3fc"}
+                  />
+                </g>
+                {/* Counter-clockwise inner telemetry ring */}
+                <g className="fs-orbit-ccw" style={{ transformOrigin: "40px 40px" }}>
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="20"
+                    fill="none"
+                    stroke={isHigh ? "rgba(239,68,68,0.55)" : "rgba(139,92,246,0.6)"}
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeDasharray="28 98"
+                  />
+                  <circle
+                    cx="60"
+                    cy="40"
+                    r="2"
+                    fill={isHigh ? "#ef4444" : "#a78bfa"}
+                  />
+                </g>
+              </svg>
+
+              {/* Soft pulse + Shield Vector Core */}
               <span
                 className={`fs-radar-ping absolute w-6 h-6 rounded-full ${
-                  isHigh ? "bg-red-500/35" : "bg-indigo-500/35"
+                  isHigh ? "bg-red-500/30" : "bg-sky-400/25"
                 }`}
               />
               <div
-                className={`relative w-3 h-3 rounded-full ${
+                className={`relative w-6 h-6 rounded-full border flex items-center justify-center ${
                   isHigh
-                    ? "bg-red-400 shadow-[0_0_14px_rgba(248,113,113,0.95)]"
-                    : "bg-indigo-400 shadow-[0_0_14px_rgba(129,140,248,0.95)]"
+                    ? "bg-red-500/20 border-red-400/60 shadow-[0_0_16px_rgba(248,113,113,0.65)]"
+                    : "bg-indigo-500/20 border-sky-400/60 shadow-[0_0_16px_rgba(56,189,248,0.55)]"
                 }`}
-              />
-            </div>
-
-            {/* Status + Continuously Animated Telemetry Signal Bars */}
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase">
+              >
                 <span
-                  className={`w-2.5 h-2.5 rounded-full animate-pulse ${
-                    isHigh
-                      ? "bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.8)]"
-                      : "bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.8)]"
+                  className={`w-2 h-2 rounded-full ${
+                    isHigh ? "bg-red-400" : "bg-sky-300"
                   }`}
                 />
-                <span className={isHigh ? "text-red-300" : "text-indigo-200"}>
-                  {isHigh ? "CRITICAL" : "NORMAL"}
+              </div>
+            </div>
+
+            {/* Live AI Telemetry Pulse Waveform & Status Header */}
+            <div className="relative z-10 min-w-[136px] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase">
+                  <span
+                    className={`w-2 h-2 rounded-full animate-pulse ${
+                      isHigh
+                        ? "bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]"
+                        : "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
+                    }`}
+                  />
+                  <span className={isHigh ? "text-red-300" : "text-sky-200"}>
+                    {isHigh ? "CRITICAL" : "NORMAL"}
+                  </span>
+                </div>
+                <span
+                  className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded border ${
+                    isHigh
+                      ? "bg-red-500/15 border-red-500/35 text-red-300"
+                      : "bg-indigo-500/15 border-indigo-400/35 text-indigo-200"
+                  }`}
+                >
+                  AI TELEMETRY
                 </span>
               </div>
 
-              <div className="flex items-end gap-1.5 h-8">
-                {[28, 22, 16, 14, 17, 23, 30].map((h, i) => (
-                  <span
-                    key={i}
-                    className={`fs-signal-bar w-2 rounded-full ${
-                      isHigh
-                        ? "bg-gradient-to-t from-red-600 via-red-500 to-rose-300"
-                        : "bg-gradient-to-t from-indigo-600 via-blue-500 to-cyan-300"
-                    }`}
-                    style={{
-                      height: `${h}px`,
-                      animationDelay: `${i * 150}ms`,
-                    }}
+              {/* Ascending Neon Threat Trend Arrow + Digital Data Matrix */}
+              <div className="relative h-12 w-[158px] rounded-lg bg-[#040205] border border-white/10 px-1.5 py-1 overflow-hidden shadow-inner">
+                <svg viewBox="0 0 152 46" className="w-full h-full overflow-visible">
+                  <defs>
+                    <linearGradient id="fsTrendFade" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={isHigh ? "#ff2e43" : "#38bdf8"} stopOpacity="0.88" />
+                      <stop offset="55%" stopColor={isHigh ? "#dc2626" : "#6366f1"} stopOpacity="0.38" />
+                      <stop offset="100%" stopColor={isHigh ? "#450a0a" : "#090d16"} stopOpacity="0.02" />
+                    </linearGradient>
+                    <clipPath id="fsTrendAreaClip">
+                      <path d="M10 41 L28 31 L44 34 L66 23 L82 26 L104 14 L119 17 L136 8 L136 46 L10 46 Z" />
+                    </clipPath>
+                  </defs>
+
+                  {/* Clipped vertical digital data-stream columns beneath the rising trend line */}
+                  <g clipPath="url(#fsTrendAreaClip)">
+                    <rect x="10" y="6" width="128" height="40" fill="url(#fsTrendFade)" opacity="0.22" />
+                    {Array.from({ length: 24 }).map((_, i) => {
+                      const xPos = 12 + i * 5.2;
+                      return (
+                        <line
+                          key={i}
+                          x1={xPos}
+                          y1="6"
+                          x2={xPos}
+                          y2="46"
+                          stroke={isHigh ? "#ff3b4e" : "#38bdf8"}
+                          strokeWidth={i % 3 === 0 ? "1.4" : "0.9"}
+                          strokeDasharray={i % 2 === 0 ? "2 1.4" : "1.2 1.6"}
+                          className="fs-matrix-col"
+                          style={{ animationDelay: `${(i % 6) * 240}ms` }}
+                        />
+                      );
+                    })}
+                  </g>
+
+                  {/* Outer soft neon glow under ascending zigzag shaft */}
+                  <path
+                    d="M10 41 L28 31 L44 34 L66 23 L82 26 L104 14 L119 17 L135 8"
+                    fill="none"
+                    stroke={isHigh ? "rgba(255, 42, 67, 0.42)" : "rgba(56, 189, 248, 0.38)"}
+                    strokeWidth="4.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
-                ))}
+
+                  {/* Muted static base contour */}
+                  <path
+                    d="M10 41 L28 31 L44 34 L66 23 L82 26 L104 14 L119 17 L135 8"
+                    fill="none"
+                    stroke={isHigh ? "rgba(255, 92, 108, 0.45)" : "rgba(125, 211, 252, 0.42)"}
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Luminous flowing neon trace beam climbing into arrowhead */}
+                  <path
+                    d="M10 41 L28 31 L44 34 L66 23 L82 26 L104 14 L119 17 L135 8"
+                    fill="none"
+                    stroke={isHigh ? "#ff8592" : "#bae6fd"}
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="fs-trace-flow"
+                  />
+
+                  {/* Highlighted hollow neon angled arrowhead at top-right */}
+                  <g className="fs-arrow-pulse">
+                    <polygon
+                      points="129,9 146,3 141,15"
+                      fill={isHigh ? "rgba(255, 38, 64, 0.18)" : "rgba(56, 189, 248, 0.18)"}
+                      stroke={isHigh ? "#ff475b" : "#38bdf8"}
+                      strokeWidth="2.8"
+                      strokeLinejoin="round"
+                      opacity="0.45"
+                    />
+                    <polygon
+                      points="129,9 146,3 141,15"
+                      fill="none"
+                      stroke={isHigh ? "#ff9ca8" : "#e0f2fe"}
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                </svg>
+              </div>
+
+              {/* Micro Engine Telemetry Strip */}
+              <div className="flex items-center justify-between text-[9.5px] font-mono text-slate-400">
+                <span>ML · GRAPH · RULE</span>
+                <span className={isHigh ? "text-red-300 font-semibold" : "text-emerald-300 font-semibold"}>
+                  ACTIVE
+                </span>
               </div>
             </div>
           </div>

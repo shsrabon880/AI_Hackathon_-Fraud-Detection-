@@ -584,6 +584,122 @@ html[data-theme="light"] input::placeholder {
   will-change: transform, opacity;
 }
 
+/* Enterprise Neural Threat Telemetry & Gyroscopic HUD Animations */
+@keyframes fs-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fs-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes fs-trace-flow {
+  0% {
+    stroke-dashoffset: 220;
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+}
+
+@keyframes fs-hud-scan {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(240%);
+    opacity: 0.15;
+  }
+}
+
+@keyframes fs-shield-scan {
+  0%,
+  100% {
+    transform: translateY(-22px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(22px);
+    opacity: 0.95;
+  }
+}
+
+.fs-orbit-cw {
+  animation: fs-orbit-cw 12s linear infinite;
+  will-change: transform;
+}
+
+.fs-orbit-ccw {
+  animation: fs-orbit-ccw 8.5s linear infinite;
+  will-change: transform;
+}
+
+.fs-trace-flow {
+  stroke-dasharray: 220;
+  animation: fs-trace-flow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes fs-arrow-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fs-matrix-shimmer {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.fs-arrow-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fs-arrow-pulse 2.2s ease-in-out infinite;
+}
+
+.fs-matrix-col {
+  animation: fs-matrix-shimmer 2.1s ease-in-out infinite;
+}
+
+.fs-hud-scan {
+  animation: fs-hud-scan 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.fs-shield-scan {
+  animation: fs-shield-scan 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 /* Continuous FraudShield AI Assistant Robot Icon Animation */
 @keyframes fs-ai-bot-alive {
   0%,
@@ -670,6 +786,13 @@ html[data-theme="light"] input::placeholder {
   .fs-radar-sweep,
   .fs-radar-ping,
   .fs-signal-bar,
+  .fs-orbit-cw,
+  .fs-orbit-ccw,
+  .fs-trace-flow,
+  .fs-arrow-pulse,
+  .fs-matrix-col,
+  .fs-hud-scan,
+  .fs-shield-scan,
   .fs-ai-bot-alive,
   .fs-ai-halo-spin {
     animation: none !important;
