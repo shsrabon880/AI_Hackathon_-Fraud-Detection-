@@ -447,6 +447,35 @@ def _call_external_llm_if_configured(
         except Exception:
             pass
 
+    # 3. Local / On-device Ollama LLM runtime (http://127.0.0.1:11434)
+    if settings.OLLAMA_ENABLED and (settings.OLLAMA_BASE_URL or "").strip():
+        try:
+            ollama_base = settings.OLLAMA_BASE_URL.strip().rstrip("/")
+            ollama_model = (settings.OLLAMA_MODEL or "qwen2.5:3b").strip()
+            msgs = [{"role": "system", "content": system_prompt}]
+            for msg in history_messages[-8:]:
+                msgs.append({"role": msg.role, "content": msg.content})
+            msgs.append({"role": "user", "content": user_message})
+            with httpx.Client(
+                timeout=httpx.Timeout(settings.OLLAMA_TIMEOUT_SECONDS, connect=0.8)
+            ) as client:
+                resp = client.post(
+                    f"{ollama_base}/api/chat",
+                    json={
+                        "model": ollama_model,
+                        "messages": msgs,
+                        "stream": False,
+                        "options": {"temperature": 0.35},
+                    },
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    content = (data.get("message") or {}).get("content")
+                    if content:
+                        return str(content).strip()
+        except Exception:
+            pass
+
     return None
 
 
@@ -966,4 +995,32 @@ def chat_with_assistant(
         "suggested_actions": nav_actions,
         "source": source_label,
         "account_snapshot": live_ctx["counts"],
+    }
+
+
+@router.get("/local-llm/status")
+def get_local_llm_status(_user: User = Depends(get_current_user)):
+    """Check local / on-device Ollama runtime connectivity and installed models."""
+    settings = get_settings()
+    base_url = (settings.OLLAMA_BASE_URL or "http://127.0.0.1:11434").strip().rstrip("/")
+    installed_models: list[str] = []
+    reachable = False
+    if settings.OLLAMA_ENABLED and base_url:
+        try:
+            with httpx.Client(timeout=2.0) as client:
+                resp = client.get(f"{base_url}/api/tags")
+                if resp.status_code == 200:
+                    reachable = True
+                    installed_models = [
+                        m.get("name", "") for m in (resp.json().get("models") or []) if m.get("name")
+                    ]
+        except Exception:
+            reachable = False
+    return {
+        "runtime": "Ollama",
+        "enabled": settings.OLLAMA_ENABLED,
+        "base_url": base_url,
+        "configured_model": settings.OLLAMA_MODEL,
+        "reachable": reachable,
+        "installed_models": installed_models,
     }

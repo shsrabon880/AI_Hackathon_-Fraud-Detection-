@@ -30,6 +30,7 @@ from app.ml.risk_engine import (
 )
 from app.models.models import Device, IPIntelligence, RiskAssessment, SecurityAlert, Transaction, User
 from app.schemas.schemas import HumanDecisionRequest, TierDecisionRequest, TransactionCreateRequest
+from app.services.automation_dispatcher import dispatch_fraud_workflow_event
 from app.services.transaction_lifecycle import emit_notification, enforce_expired_critical_transactions
 
 router = APIRouter(prefix="/transactions", tags=["Transaction History"])
@@ -371,6 +372,17 @@ def _evaluate_and_store_tx(
             transaction_status="Automatic Rejection Initiated",
             dedupe_key=f"tx:{tx.id}:critical_alert",
             force_transaction_lifecycle=True,
+        )
+        dispatch_fraud_workflow_event(
+            event_type="critical_alert",
+            tx_ref=tx.tx_ref,
+            amount=amount,
+            currency=currency,
+            risk_score=effective_score,
+            risk_category=effective_level,
+            transaction_status="Automatic Rejection Initiated",
+            source_institution=tx.source_institution,
+            recipient_masked=tx.recipient_account_masked,
         )
     else:
         emit_notification(

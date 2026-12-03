@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
 from app.db.database import get_db
 from app.models.models import ServiceHealth, User
+from app.services.automation_dispatcher import get_workflow_automation_status
 
 router = APIRouter(prefix="/services", tags=["Services"])
 
@@ -57,3 +58,9 @@ def run_service_check(
         "status": svc.status,
         "last_run_at": svc.last_run_at,
     }
+
+
+@router.get("/workflows")
+def get_workflow_automations(user: User = Depends(get_current_user)):
+    """Inspect active LangGraph multi-agent orchestration & n8n/Zapier/Make webhooks."""
+    return get_workflow_automation_status()

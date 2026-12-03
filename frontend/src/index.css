@@ -3,8 +3,30 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     font-family: "Inter", "Noto Sans Bengali", "Noto Sans Arabic", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Prevent bright white OS scrollbars inside dark security cards & tables */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(99, 102, 241, 0.25) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 0px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.24);
+    border-radius: 9999px;
   }
 
   html[lang="bn"] body {
@@ -502,6 +524,102 @@ html[data-theme="light"] input::placeholder {
   animation: fs-btn-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* Continuous Fraud Detection Threat Radar & Telemetry Signal Bars */
+@keyframes fs-radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fs-radar-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.75;
+  }
+  75% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes fs-signal-wave {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+    opacity: 0.7;
+  }
+  30% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(0.55);
+    opacity: 0.85;
+  }
+  80% {
+    transform: scaleY(0.88);
+    opacity: 0.95;
+  }
+}
+
+.fs-radar-sweep {
+  animation: fs-radar-sweep 2.8s linear infinite;
+  will-change: transform;
+}
+
+.fs-radar-ping {
+  animation: fs-radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.fs-signal-bar {
+  transform-origin: bottom center;
+  animation: fs-signal-wave 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Continuous FraudShield AI Assistant Robot Icon Animation */
+@keyframes fs-ai-bot-alive {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-2.5px) rotate(-7deg) scale(1.06);
+  }
+  55% {
+    transform: translateY(0.5px) rotate(6deg) scale(1.03);
+  }
+  80% {
+    transform: translateY(-1.5px) rotate(-3deg) scale(1.05);
+  }
+}
+
+@keyframes fs-ai-halo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fs-ai-bot-alive {
+  animation: fs-ai-bot-alive 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-ai-halo-spin {
+  animation: fs-ai-halo-spin 3.2s linear infinite;
+  will-change: transform;
+}
+
 .fs-vault-entering .fs-entry-canvas {
   animation: fs-vault-canvas 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -548,7 +666,12 @@ html[data-theme="light"] input::placeholder {
   .fs-vault-entering .fs-entry-welcome,
   .fs-vault-entering .fs-entry-pill,
   .fs-vault-entering .fs-entry-card,
-  .fs-btn-scan-sheen {
+  .fs-btn-scan-sheen,
+  .fs-radar-sweep,
+  .fs-radar-ping,
+  .fs-signal-bar,
+  .fs-ai-bot-alive,
+  .fs-ai-halo-spin {
     animation: none !important;
   }
 }

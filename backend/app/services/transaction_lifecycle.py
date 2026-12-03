@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import write_audit_log
 from app.ml.risk_engine import classify_risk
 from app.models.models import Device, Notification, NotificationPreference, SecurityAlert, Transaction
+from app.services.automation_dispatcher import dispatch_fraud_workflow_event
 
 
 def get_or_create_preferences(db: Session, user_id: int) -> NotificationPreference:
@@ -195,6 +196,18 @@ def enforce_expired_critical_transactions(db: Session, *, user_id: Optional[int]
             transaction_status="Auto-Rejected",
             dedupe_key=f"tx:{tx.id}:tx_rejected",
             force_transaction_lifecycle=True,
+        )
+
+        dispatch_fraud_workflow_event(
+            event_type="critical_tx_auto_rejected",
+            tx_ref=tx.tx_ref,
+            amount=tx.amount,
+            currency=tx.currency,
+            risk_score=tx.risk_score,
+            risk_category=classify_risk(tx.risk_score),
+            transaction_status="Auto-Rejected",
+            source_institution=tx.source_institution,
+            recipient_masked=tx.recipient_account_masked,
         )
 
     return rejected_count

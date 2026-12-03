@@ -548,8 +548,8 @@ export const FraudShieldAssistant: React.FC = () => {
                 <History className="w-4 h-4" />
               </button>
 
-              <div className="w-8 h-8 rounded-lg bg-[#2e2259] border border-[#6d4aff]/50 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-[#c4b5fd]" />
+              <div className="relative w-8 h-8 rounded-lg bg-[#2e2259] border border-[#6d4aff]/50 flex items-center justify-center shrink-0">
+                <Bot className="w-4 h-4 text-[#c4b5fd] fs-ai-bot-alive" />
               </div>
               <div className="truncate">
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -884,10 +884,26 @@ export const FraudShieldAssistant: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-[#2e2259] to-[#1b163b] hover:from-[#3d2d75] hover:to-[#271e57] border border-[#7c5cff]/50 text-white shadow-[0_0_24px_rgba(124,92,255,0.45)] transition-all"
+        className="group fs-keep-dark flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-r from-[#2e2259] to-[#1b163b] hover:from-[#3d2d75] hover:to-[#271e57] border border-[#7c5cff]/60 text-white shadow-[0_0_26px_rgba(124,92,255,0.48)] transition-all"
         title="Open FraudShield AI Assistant"
       >
-        <Bot className="w-5 h-5 text-[#c4b5fd]" />
+        <span className="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-[#181236]">
+          <span
+            aria-hidden="true"
+            className="fs-ai-halo-spin absolute inset-0 rounded-full"
+            style={{
+              background:
+                "conic-gradient(from 0deg, rgba(196,181,253,0.9), rgba(56,189,248,0.6), rgba(124,92,255,0.15) 65%, transparent)",
+              padding: "1.5px",
+              WebkitMask:
+                "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+              WebkitMaskComposite: "xor",
+              maskComposite: "exclude",
+            }}
+          />
+          <Bot className="relative w-[18px] h-[18px] text-[#c4b5fd] fs-ai-bot-alive drop-shadow-[0_0_6px_rgba(196,181,253,0.65)]" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#1b163b] animate-pulse" />
+        </span>
         <span className="text-xs font-semibold tracking-wide">FraudShield AI</span>
       </button>
     </div>

@@ -170,17 +170,20 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-2 text-xs text-slate-400">
           {intel.is_demo_data && (
             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
-              DEMO
+              DEMO THREAT INTELLIGENCE
             </span>
           )}
-          <span>
-            Monitored: <strong className="text-white">{monitoredDisplay}</strong> · Flagged:{" "}
+          <span className="inline-flex items-center gap-1">
+            <span>Monitored Transactions:</span>{" "}
+            <strong className="text-white">{monitoredDisplay}</strong>
+            <span>·</span>
+            <span>Flagged:</span>{" "}
             <strong className="text-red-400">{flaggedDisplay}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">IP:</span>
+          <span className="text-xs text-slate-400">Inspect IP Telemetry:</span>
           <select
             value={selectedIp}
             onChange={(e) => setSelectedIp(e.target.value)}
@@ -202,7 +205,10 @@ export const DashboardPage: React.FC = () => {
       >
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <Zap className="w-4 h-4 text-purple-400 shrink-0" />
-          <span className="font-semibold text-white">Risk Simulator</span>
+          <span className="font-semibold text-white">Risk Classification Simulator:</span>
+          <span className="text-slate-400 hidden sm:inline">
+            Normal / Review Risk (0–79% Review Workflow) and Critical Risk (80–100% 5s Auto-Rejection)
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 fs-focus-group">
@@ -212,7 +218,7 @@ export const DashboardPage: React.FC = () => {
             onClick={() => handleQuickTest("normal")}
             className="fs-focus-nav px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-300 transition-colors"
           >
-            {testingPreset === "normal" ? "Running..." : "Normal (45%)"}
+            {testingPreset === "normal" ? "Running..." : "Test Normal / Review (45%)"}
           </button>
           <button
             type="button"
@@ -220,16 +226,16 @@ export const DashboardPage: React.FC = () => {
             onClick={() => handleQuickTest("critical")}
             className="fs-focus-nav px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/45 text-xs font-semibold text-red-300 transition-colors"
           >
-            {testingPreset === "critical" ? "Running..." : "Critical (92%)"}
+            {testingPreset === "critical" ? "Running..." : "Test Critical Risk (92%)"}
           </button>
           <button
             type="button"
             onClick={triggerAlarmTest}
-            title="Preview alarm"
+            title="Unlock & preview Web Audio security alarm"
             className="fs-focus-nav px-2.5 py-1.5 rounded-lg bg-[#141c30] hover:bg-[#1e2945] border border-[#2a395c] text-xs text-slate-300 flex items-center gap-1"
           >
             <Volume2 className="w-3.5 h-3.5 text-purple-300" />
-            <span>Audio</span>
+            <span>Test Audio</span>
           </button>
         </div>
       </div>
@@ -238,12 +244,12 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 fs-focus-group">
         {/* Left Hero Card */}
         <div
-          className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6 fs-focus-item fs-focus-critical fs-entry-card"
+          className="lg:col-span-8 bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 xl:gap-5 fs-focus-item fs-focus-critical fs-entry-card"
           style={{ "--fs-delay": "220ms" } as React.CSSProperties}
         >
           {/* Large Red Shield with Magnifying Glass + Exclamation */}
-          <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-            <svg viewBox="0 0 96 96" className="w-24 h-24 drop-shadow-[0_0_18px_rgba(239,68,68,0.28)]">
+          <div className="relative w-20 h-20 xl:w-24 xl:h-24 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 96 96" className="w-full h-full drop-shadow-[0_0_18px_rgba(239,68,68,0.28)]">
               <path
                 d="M48 8L14 22V46C14 68 29 84 48 90C67 84 82 68 82 46V22L48 8Z"
                 fill="#ef4444"
@@ -255,8 +261,8 @@ export const DashboardPage: React.FC = () => {
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative">
-                <Search className="w-10 h-10 text-red-500 stroke-[2.5]" />
-                <span className="absolute left-[13px] top-[7px] text-xs font-extrabold text-red-400">
+                <Search className="w-8 h-8 xl:w-10 xl:h-10 text-red-500 stroke-[2.5]" />
+                <span className="absolute left-[10px] xl:left-[13px] top-[5px] xl:top-[7px] text-[11px] xl:text-xs font-extrabold text-red-400">
                   !
                 </span>
               </div>
@@ -264,29 +270,114 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex-1 min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight text-white">Fraud Detection</h1>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-red-400 uppercase mb-1">
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Fraud Detection</span>
+            </div>
+            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight text-white">Fraud Detection</h1>
+            <p className="text-xs xl:text-sm text-slate-400 mt-1 max-w-xl">
+              Identify suspicious activity and high-risk IP addresses in real-time to protect your
+              financial platform.
+            </p>
 
             {/* Inline 3-metric bar */}
-            <div className="mt-4 inline-grid grid-cols-3 gap-5 px-4 py-3 rounded-lg bg-[#080c17] border border-[#1b253d] whitespace-nowrap">
+            <div className="mt-4 inline-flex flex-wrap items-center gap-x-4 gap-y-2 px-3.5 xl:px-4 py-2.5 xl:py-3 rounded-lg bg-[#080c17] border border-[#1b253d] max-w-full">
               <div>
                 <div className="text-[11px] text-slate-400 flex items-center gap-1">
                   <span>IP Address</span>
                 </div>
-                <div className="text-sm font-mono font-semibold text-blue-400 mt-0.5">
+                <div className="text-xs xl:text-sm font-mono font-semibold text-blue-400 mt-0.5 whitespace-nowrap">
                   {intel.ip_address}
                 </div>
               </div>
-              <div className="border-l border-[#1b253d] pl-5">
+              <div className="border-l border-[#1b253d] pl-3.5 xl:pl-5">
                 <div className="text-[11px] text-slate-400">Risk Score</div>
-                <div className={`text-sm font-bold mt-0.5 ${levelTextColor}`}>
+                <div className={`text-xs xl:text-sm font-bold mt-0.5 whitespace-nowrap ${levelTextColor}`}>
                   {riskScoreDisplay} / 100
                 </div>
               </div>
-              <div className="border-l border-[#1b253d] pl-5">
+              <div className="border-l border-[#1b253d] pl-3.5 xl:pl-5">
                 <div className="text-[11px] text-slate-400">Risk Level</div>
-                <div className={`text-sm font-bold mt-0.5 ${levelTextColor}`}>
+                <div className={`text-xs xl:text-sm font-bold mt-0.5 whitespace-nowrap ${levelTextColor}`}>
                   {intel.risk_level}
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right-side Continuously Running Threat Radar + Live Signal Bars */}
+          <div
+            className={`hidden md:flex items-center gap-3.5 px-4 py-3 xl:px-5 xl:py-4 rounded-2xl border shrink-0 transition-colors ${
+              isHigh
+                ? "bg-[#1a0a10]/90 border-red-500/40 shadow-[0_0_28px_rgba(239,68,68,0.16)]"
+                : "bg-[#0c1428]/90 border-indigo-500/40 shadow-[0_0_28px_rgba(99,102,241,0.16)]"
+            }`}
+          >
+            {/* Rotating Continuous Radar */}
+            <div className="relative w-16 h-16 xl:w-20 xl:h-20 flex items-center justify-center shrink-0">
+              <div
+                className={`absolute inset-0 rounded-full border ${
+                  isHigh ? "border-red-500/40" : "border-indigo-400/40"
+                }`}
+              />
+              <div
+                className={`fs-radar-sweep absolute inset-2 rounded-full border border-dashed ${
+                  isHigh ? "border-red-400/45" : "border-indigo-400/45"
+                }`}
+                style={{ animationDuration: "14s", animationDirection: "reverse" }}
+              />
+              <div
+                className="fs-radar-sweep absolute inset-1 rounded-full"
+                style={{
+                  background: isHigh
+                    ? "conic-gradient(from 0deg, rgba(248,113,113,0.52) 0deg, rgba(239,68,68,0.14) 48deg, rgba(239,68,68,0) 88deg, transparent 360deg)"
+                    : "conic-gradient(from 0deg, rgba(129,140,248,0.52) 0deg, rgba(56,189,248,0.14) 48deg, rgba(99,102,241,0) 88deg, transparent 360deg)",
+                }}
+              />
+              <span
+                className={`fs-radar-ping absolute w-6 h-6 rounded-full ${
+                  isHigh ? "bg-red-500/35" : "bg-indigo-500/35"
+                }`}
+              />
+              <div
+                className={`relative w-3 h-3 rounded-full ${
+                  isHigh
+                    ? "bg-red-400 shadow-[0_0_14px_rgba(248,113,113,0.95)]"
+                    : "bg-indigo-400 shadow-[0_0_14px_rgba(129,140,248,0.95)]"
+                }`}
+              />
+            </div>
+
+            {/* Status + Continuously Animated Telemetry Signal Bars */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full animate-pulse ${
+                    isHigh
+                      ? "bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.8)]"
+                      : "bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.8)]"
+                  }`}
+                />
+                <span className={isHigh ? "text-red-300" : "text-indigo-200"}>
+                  {isHigh ? "CRITICAL" : "NORMAL"}
+                </span>
+              </div>
+
+              <div className="flex items-end gap-1.5 h-8">
+                {[28, 22, 16, 14, 17, 23, 30].map((h, i) => (
+                  <span
+                    key={i}
+                    className={`fs-signal-bar w-2 rounded-full ${
+                      isHigh
+                        ? "bg-gradient-to-t from-red-600 via-red-500 to-rose-300"
+                        : "bg-gradient-to-t from-indigo-600 via-blue-500 to-cyan-300"
+                    }`}
+                    style={{
+                      height: `${h}px`,
+                      animationDelay: `${i * 150}ms`,
+                    }}
+                  />
+                ))}
               </div>
             </div>
           </div>

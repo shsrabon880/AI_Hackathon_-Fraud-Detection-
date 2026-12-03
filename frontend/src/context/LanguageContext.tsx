@@ -33,15 +33,26 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem("fs_lang", lang);
 
     // Immediately translate all text nodes and placeholders across the entire page
-    applyFullDocumentTranslation(lang);
+    let isApplying = false;
+    const runTranslation = () => {
+      if (isApplying) return;
+      isApplying = true;
+      try {
+        applyFullDocumentTranslation(lang);
+      } finally {
+        isApplying = false;
+      }
+    };
 
-    // Observe dynamic route transitions, modal popups, and async data renders
+    runTranslation();
+
+    // Observe dynamic route transitions, modal popups, async data renders, and React text updates
     let rafId: number | null = null;
     const observer = new MutationObserver(() => {
-      if (rafId !== null) return;
+      if (isApplying || rafId !== null) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = null;
-        applyFullDocumentTranslation(lang);
+        runTranslation();
       });
     });
 
@@ -49,7 +60,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       observer.observe(document.body, {
         childList: true,
         subtree: true,
-        characterData: false,
+        characterData: true,
       });
     }
 

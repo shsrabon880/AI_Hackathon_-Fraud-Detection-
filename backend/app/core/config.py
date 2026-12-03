@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    OLLAMA_ENABLED: bool = True
+    OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
+    OLLAMA_TIMEOUT_SECONDS: float = 12.0
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
 
@@ -42,6 +46,13 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB max statement upload
     DEFAULT_RATE_LIMIT_PER_MIN: int = 120
     LOGIN_RATE_LIMIT_PER_MIN: int = 15
+
+    # Workflow Automation Webhooks (n8n, Zapier, Make)
+    N8N_WEBHOOK_URL: str = ""
+    ZAPIER_WEBHOOK_URL: str = ""
+    MAKE_WEBHOOK_URL: str = ""
+    WORKFLOW_AUTOMATION_ENABLED: bool = True
+    WORKFLOW_WEBHOOK_TIMEOUT_SECONDS: float = 3.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
