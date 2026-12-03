@@ -15,15 +15,18 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import { DeviceModeSwitcher } from "../components/DeviceModeSwitcher";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { SmartphoneMonitorDemo } from "../components/SmartphoneMonitorDemo";
 import { ThemeToggleButton } from "../components/ThemeToggleButton";
 import { useAuth } from "../context/AuthContext";
+import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
 
 export const LoginPage: React.FC = () => {
   const { login, register, verifySignupOtp, resendSignupOtp, forgotPassword, resetPassword } = useAuth();
+  const { isPhoneMode } = useDeviceMode();
   const { t, lang, setLanguage } = useLanguage();
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
@@ -267,26 +270,48 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 relative overflow-x-hidden flex flex-col">
+    <div
+      className={`min-h-screen bg-[#060913] text-slate-100 relative overflow-x-hidden flex flex-col transition-[max-width] duration-200 motion-reduce:transition-none ${
+        isPhoneMode
+          ? "w-full max-w-[430px] mx-auto md:border-x md:border-[#231d42] md:shadow-[0_0_80px_rgba(124,58,237,0.16)]"
+          : "w-full min-w-[1024px] lg:min-w-0"
+      }`}
+    >
       <div className="absolute -top-40 -left-40 w-[520px] h-[520px] bg-purple-700/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 -right-40 w-[480px] h-[480px] bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Navigation Bar */}
       <header className="relative z-10 border-b border-[#1a2238] bg-[#080c17]/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#2e2259] border border-[#5b43b8]/50 flex items-center justify-center shrink-0">
-              <Cpu className="w-5 h-5 text-[#a78bfa]" />
-            </div>
-            <div>
-              <div className="text-sm font-bold text-white leading-tight">FinSphere AI</div>
-              <div className="text-[10px] font-semibold tracking-wider uppercase text-[#a78bfa]">
-                {t("brand_sub")}
+        <div
+          className={`max-w-7xl mx-auto px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 ${
+            isPhoneMode ? "flex-col items-stretch" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-lg bg-[#2e2259] border border-[#5b43b8]/50 flex items-center justify-center shrink-0">
+                <Cpu className="w-5 h-5 text-[#a78bfa]" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-white leading-tight">FinSphere AI</div>
+                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#a78bfa]">
+                  {t("brand_sub")}
+                </div>
               </div>
             </div>
+
+            {isPhoneMode && (
+              <div className="fs-focus-nav rounded-lg">
+                <DeviceModeSwitcher compact />
+              </div>
+            )}
           </div>
 
-          <nav className="hidden lg:flex items-center gap-2 text-xs text-slate-300 fs-focus-group">
+          <nav
+            className={`flex flex-wrap items-center gap-2 text-xs text-slate-300 fs-focus-group ${
+              isPhoneMode ? "justify-start" : ""
+            }`}
+          >
             <a
               href="#live-mobile-monitor"
               className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
@@ -308,7 +333,12 @@ export const LoginPage: React.FC = () => {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 fs-focus-group">
+          <div className="flex flex-wrap items-center justify-end gap-2 fs-focus-group">
+            {!isPhoneMode && (
+              <div className="fs-focus-nav rounded-lg">
+                <DeviceModeSwitcher />
+              </div>
+            )}
             <div className="fs-focus-nav rounded-lg">
               <ThemeToggleButton />
             </div>
@@ -339,11 +369,26 @@ export const LoginPage: React.FC = () => {
       </header>
 
       {/* Main Split: Live Smartphone Monitor + Auth Portal */}
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-5 lg:py-6 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center fs-focus-group">
+      <main
+        className={`relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-5 py-5 lg:py-6 flex ${
+          isPhoneMode ? "items-start" : "items-center"
+        }`}
+      >
+        <div
+          className={`w-full grid gap-8 items-center fs-focus-group ${
+            isPhoneMode ? "grid-cols-1" : "grid-cols-12 lg:gap-10"
+          }`}
+        >
           {/* Left: Headline + Continuous Sequential Smartphone Fraud Alert & Transaction Notification Interface */}
-          <div id="live-mobile-monitor" className="lg:col-span-6 flex flex-col items-center space-y-5 fs-focus-clean">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight text-center max-w-lg">
+          <div
+            id="live-mobile-monitor"
+            className={`${isPhoneMode ? "" : "col-span-6"} flex flex-col items-center space-y-5 fs-focus-clean`}
+          >
+            <h1
+              className={`${
+                isPhoneMode ? "text-2xl" : "text-2xl sm:text-3xl"
+              } font-extrabold tracking-tight text-white leading-tight text-center max-w-lg`}
+            >
               {t("hero_title")}
             </h1>
             <SmartphoneMonitorDemo />
@@ -352,7 +397,9 @@ export const LoginPage: React.FC = () => {
           {/* Right: Email Authentication Portal */}
           <div
             ref={authCardRef}
-            className="lg:col-span-6 w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl fs-focus-item"
+            className={`${
+              isPhoneMode ? "" : "col-span-6"
+            } w-full max-w-md mx-auto bg-[#0d1322] border border-[#1d2842] rounded-2xl p-6 sm:p-7 shadow-2xl fs-focus-item`}
           >
           <div className="flex items-center justify-between gap-2 mb-5">
             <div className="flex items-center gap-3">
@@ -531,7 +578,7 @@ export const LoginPage: React.FC = () => {
 
                   {/* 6 Individual Glowing OTP Digit Boxes */}
                   <div
-                    className={`grid grid-cols-6 gap-2 ${otpErrorShake ? "animate-otp-shake" : ""}`}
+                    className={`fs-keep-grid grid grid-cols-6 gap-2 ${otpErrorShake ? "animate-otp-shake" : ""}`}
                   >
                     {Array.from({ length: 6 }).map((_, idx) => {
                       const digit = signupOtp[idx] || "";

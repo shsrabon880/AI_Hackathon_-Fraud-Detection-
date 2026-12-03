@@ -676,3 +676,94 @@ html[data-theme="light"] input::placeholder {
   }
 }
 
+/* ============================================================================
+   FinSphere AI – Device Mode Presentation System (Phone Mode & PC/Laptop Mode)
+   Pure presentation adaptation: 100% content & state preserved across modes.
+   ============================================================================ */
+
+/* Light mode polish for Mobile Header, Drawer & Bottom Navigation in Phone Mode */
+html[data-theme="light"] .bg-\[\#120f24\]\/95:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Phone Mode Layout Adaptation (applies cleanly regardless of physical screen size) */
+html[data-device-mode="phone"] main .grid:not(.fs-keep-grid),
+html[data-device-mode="phone"] .fs-phone-stack-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Compact 2-up metric summary rows remain crisp in 2 columns above 340px, 1 column on narrowest */
+@media (min-width: 360px) {
+  html[data-device-mode="phone"] main .grid.grid-cols-2:not([class*="grid-cols-1"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.625rem !important;
+  }
+}
+
+html[data-device-mode="phone"] main .grid > [class*="col-span-"] {
+  grid-column: span 1 / span 1 !important;
+}
+
+/* Stack split hero cards and horizontal form rows vertically in Phone Mode */
+html[data-device-mode="phone"] main .flex-col[class*="sm:flex-row"],
+html[data-device-mode="phone"] main .flex-col[class*="md:flex-row"],
+html[data-device-mode="phone"] main .flex-col[class*="lg:flex-row"] {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+html[data-device-mode="phone"] main .flex:not(nav .flex):not(table .flex) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+html[data-device-mode="phone"] main [class*="min-w-"]:not(table):not(table *) {
+  min-width: 0 !important;
+}
+
+/* Keep tables horizontally scrollable inside their own card wrapper without outer overflow */
+html[data-device-mode="phone"] .overflow-x-auto {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-device-mode="phone"] table {
+  font-size: 0.75rem;
+}
+
+/* Keep charts & media cleanly constrained to the mobile frame */
+html[data-device-mode="phone"] .recharts-responsive-container,
+html[data-device-mode="phone"] main svg:not(.lucide) {
+  max-width: 100%;
+}
+
+/* Touch-friendly minimum sizing for primary controls & inputs in Phone Mode */
+html[data-device-mode="phone"] main input:not([type="checkbox"]):not([type="radio"]),
+html[data-device-mode="phone"] main select,
+html[data-device-mode="phone"] main textarea {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+/* Fit real-time notification & critical alert popups cleanly inside mobile viewport bar */
+html[data-device-mode="phone"] .fs-toast-wrapper {
+  top: 5.75rem !important;
+}
+
+/* Fit modals cleanly inside centered 430px phone frame */
+html[data-device-mode="phone"] .fixed.inset-0.z-50:not(.fs-phone-drawer-overlay) > div {
+  max-width: min(404px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+}
+
+/* Subtle presentation backdrop around centered phone frame on desktop monitors */
+@media (min-width: 768px) {
+  html[data-device-mode="phone"] body {
+    background-image: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.08), transparent 55%);
+  }
+}
+

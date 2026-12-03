@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   Activity,
@@ -25,16 +25,31 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
+import { DeviceModeSwitcher } from "./DeviceModeSwitcher";
 import { LanguageSelector } from "./LanguageSelector";
 import { NotificationCenter } from "./NotificationCenter";
+import { ThemeToggleButton } from "./ThemeToggleButton";
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
+  const { isPhoneMode } = useDeviceMode();
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const [intelOpen, setIntelOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const primaryNav = [
     { label: t("nav_dashboard"), to: "/", icon: LayoutGrid },
@@ -147,9 +162,10 @@ export const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (PC / Laptop Mode) */}
+      {!isPhoneMode && (
       <aside
-        className={`hidden md:flex ${
+        className={`flex ${
           collapsed ? "w-[74px]" : "w-[252px]"
         } shrink-0 bg-[#120f24] border-e border-[#231d42] flex-col transition-all duration-200 select-none fs-entry-sidebar`}
       >
@@ -202,39 +218,52 @@ export const Sidebar: React.FC = () => {
           </button>
         </div>
       </aside>
+      )}
 
-      {/* Mobile Top Header Bar */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-30 h-14 bg-[#120f24]/95 backdrop-blur-md border-b border-[#231d42] px-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open Navigation Menu"
-            className="p-2 rounded-lg bg-[#1b1635] text-slate-200 hover:text-white"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center">
-              <Cpu className="w-4 h-4 text-[#a78bfa]" />
+      {/* Mobile Top Header Bar (Phone Mode) */}
+      {isPhoneMode && (
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-[#120f24]/95 backdrop-blur-md border-b border-[#231d42]">
+        <div className="h-12 px-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open Navigation Menu"
+              className="p-1.5 rounded-lg bg-[#1b1635] text-slate-200 hover:text-white shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center shrink-0">
+                <Cpu className="w-4 h-4 text-[#a78bfa]" />
+              </div>
+              <span className="text-sm font-bold text-white whitespace-nowrap">FraudShield</span>
             </div>
-            <span className="text-sm font-bold text-white">FraudShield</span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggleButton />
+            <LanguageSelector compact />
+            <NotificationCenter />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <LanguageSelector compact />
-          <NotificationCenter />
+        <div className="h-9 px-3 border-t border-[#1e1838] bg-[#0b0917]/90 flex items-center justify-between gap-2">
+          <span className="text-[10.5px] font-medium uppercase tracking-wider text-slate-400">
+            Display Mode
+          </span>
+          <DeviceModeSwitcher />
         </div>
       </div>
+      )}
 
-      {/* Mobile Slide-Over Drawer */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex">
+      {/* Mobile Slide-Over Drawer (Phone Mode — preserves all 15 routes & user profile/logout) */}
+      {isPhoneMode && mobileOpen && (
+        <div className="fs-phone-drawer-overlay fixed inset-0 z-50 flex justify-center">
           <div
             className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] bg-[#120f24] border-e border-[#231d42] flex flex-col h-full">
+          <div className="relative z-10 w-full max-w-[430px] flex h-full pointer-events-none">
+          <div className="pointer-events-auto w-72 max-w-[85%] bg-[#120f24] border-e border-[#231d42] flex flex-col h-full shadow-2xl">
             <div className="h-14 px-4 flex items-center justify-between border-b border-[#211b3d]">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-md bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center">
@@ -245,6 +274,7 @@ export const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
+                aria-label="Close Navigation Menu"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -265,11 +295,13 @@ export const Sidebar: React.FC = () => {
               </button>
             </div>
           </div>
+          </div>
         </div>
       )}
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[#120f24]/95 backdrop-blur-md border-t border-[#231d42] grid grid-cols-5 px-1">
+      {/* Mobile Bottom Navigation (Phone Mode) */}
+      {isPhoneMode && (
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 h-16 bg-[#120f24]/95 backdrop-blur-md border-t border-[#231d42] grid grid-cols-5 px-1">
         {[
           { label: t("nav_dashboard"), to: "/", icon: LayoutGrid },
           { label: "Lookup", to: "/recipient-lookup", icon: FileSearch },
@@ -295,6 +327,7 @@ export const Sidebar: React.FC = () => {
           );
         })}
       </nav>
+      )}
     </>
   );
 };

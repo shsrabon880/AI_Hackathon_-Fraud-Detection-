@@ -203,10 +203,10 @@ export const DashboardPage: React.FC = () => {
         className="fs-entry-card bg-[#0d1322] border border-[#1d2842] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         style={{ "--fs-delay": "155ms" } as React.CSSProperties}
       >
-        <div className="flex items-center gap-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
           <Zap className="w-4 h-4 text-purple-400 shrink-0" />
           <span className="font-semibold text-white">Risk Classification Simulator:</span>
-          <span className="text-slate-400 hidden sm:inline">
+          <span className="text-slate-400">
             Normal / Review Risk (0–79% Review Workflow) and Critical Risk (80–100% 5s Auto-Rejection)
           </span>
         </div>
@@ -307,7 +307,7 @@ export const DashboardPage: React.FC = () => {
 
           {/* Right-side Continuously Running Threat Radar + Live Signal Bars */}
           <div
-            className={`hidden md:flex items-center gap-3.5 px-4 py-3 xl:px-5 xl:py-4 rounded-2xl border shrink-0 transition-colors ${
+            className={`flex items-center gap-3.5 px-4 py-3 xl:px-5 xl:py-4 rounded-2xl border shrink-0 transition-colors ${
               isHigh
                 ? "bg-[#1a0a10]/90 border-red-500/40 shadow-[0_0_28px_rgba(239,68,68,0.16)]"
                 : "bg-[#0c1428]/90 border-indigo-500/40 shadow-[0_0_28px_rgba(99,102,241,0.16)]"

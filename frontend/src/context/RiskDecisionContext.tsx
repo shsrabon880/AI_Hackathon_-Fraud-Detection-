@@ -565,10 +565,10 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
           key={activePopup.key}
           role="status"
           aria-live={activePopup.isCritical ? "assertive" : "polite"}
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94vw] max-w-md animate-fs-notif-in"
+          className="fs-toast-wrapper fixed top-14 inset-x-0 z-50 flex justify-center px-3 pointer-events-none"
         >
           <div
-            className={`rounded-2xl p-4 backdrop-blur-xl border shadow-2xl space-y-3 ${
+            className={`pointer-events-auto w-full max-w-[404px] animate-fs-notif-in rounded-2xl p-4 backdrop-blur-xl border shadow-2xl space-y-3 ${
               activePopup.isCritical
                 ? "bg-[#19070d]/95 border-red-500/80 shadow-[0_18px_50px_rgba(239,68,68,0.48)]"
                 : "bg-[#0c1326]/95 border-indigo-400/55 shadow-[0_18px_46px_rgba(79,70,229,0.38)]"

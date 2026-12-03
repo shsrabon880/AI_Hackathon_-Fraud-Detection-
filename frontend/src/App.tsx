@@ -1,11 +1,13 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { DeviceModeSwitcher } from "./components/DeviceModeSwitcher";
 import { FraudShieldAssistant } from "./components/FraudShieldAssistant";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { Sidebar } from "./components/Sidebar";
 import { ThemeToggleButton } from "./components/ThemeToggleButton";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { DeviceModeProvider, useDeviceMode } from "./context/DeviceModeContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { RiskDecisionProvider } from "./context/RiskDecisionContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -71,6 +73,7 @@ const RouteFallback: React.FC = () => (
 
 const ProtectedShell: React.FC = () => {
   const { user, loading, justLoggedIn, clearJustLoggedIn } = useAuth();
+  const { isPhoneMode } = useDeviceMode();
 
   useEffect(() => {
     if (!justLoggedIn || !user || user.agreement_required) return;
@@ -101,9 +104,11 @@ const ProtectedShell: React.FC = () => {
   return (
     <RiskDecisionProvider>
       <div
-        className={`relative min-h-screen bg-[#060913] text-slate-100 flex overflow-x-hidden ${
-          justLoggedIn ? "fs-vault-entering" : ""
-        }`}
+        className={`relative min-h-screen bg-[#060913] text-slate-100 transition-[max-width] duration-200 motion-reduce:transition-none ${
+          isPhoneMode
+            ? "w-full max-w-[430px] mx-auto flex flex-col overflow-x-hidden md:border-x md:border-[#231d42] md:shadow-[0_0_80px_rgba(124,58,237,0.16)]"
+            : "flex min-w-[1024px] lg:min-w-0 w-full overflow-x-hidden"
+        } ${justLoggedIn ? "fs-vault-entering" : ""}`}
       >
         {justLoggedIn && (
           <div
@@ -113,41 +118,53 @@ const ProtectedShell: React.FC = () => {
         )}
         <Sidebar />
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Desktop Top Utility Bar: Language Selector + Real-Time Notification Center */}
-          <div className="hidden md:flex h-12 px-6 border-b border-[#141b2e] bg-[#080c17]/75 items-center justify-between gap-3">
-            <span className="fs-entry-welcome text-xs font-semibold text-slate-200 tracking-wide flex items-center gap-2">
-              {justLoggedIn ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                  <span>Welcome back, {firstName}</span>
-                </>
-              ) : (
-                <span>FinSphere AI – FraudShield</span>
-              )}
-            </span>
-            <div className="flex items-center gap-3 fs-focus-group">
-              <div
-                className="fs-focus-nav fs-entry-pill rounded-lg"
-                style={{ "--fs-delay": "130ms" } as React.CSSProperties}
-              >
-                <ThemeToggleButton />
-              </div>
-              <div
-                className="fs-focus-nav fs-entry-pill rounded-lg"
-                style={{ "--fs-delay": "195ms" } as React.CSSProperties}
-              >
-                <LanguageSelector compact />
-              </div>
-              <div
-                className="fs-focus-nav fs-entry-pill rounded-lg"
-                style={{ "--fs-delay": "260ms" } as React.CSSProperties}
-              >
-                <NotificationCenter />
+          {/* Desktop Top Utility Bar: Device Mode Switcher + Theme + Language Selector + Real-Time Notification Center */}
+          {!isPhoneMode && (
+            <div className="flex h-12 px-6 border-b border-[#141b2e] bg-[#080c17]/75 items-center justify-between gap-3">
+              <span className="fs-entry-welcome text-xs font-semibold text-slate-200 tracking-wide flex items-center gap-2">
+                {justLoggedIn ? (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                    <span>Welcome back, {firstName}</span>
+                  </>
+                ) : (
+                  <span>FinSphere AI – FraudShield</span>
+                )}
+              </span>
+              <div className="flex items-center gap-2.5 fs-focus-group">
+                <div
+                  className="fs-focus-nav fs-entry-pill rounded-lg"
+                  style={{ "--fs-delay": "95ms" } as React.CSSProperties}
+                >
+                  <DeviceModeSwitcher />
+                </div>
+                <div
+                  className="fs-focus-nav fs-entry-pill rounded-lg"
+                  style={{ "--fs-delay": "130ms" } as React.CSSProperties}
+                >
+                  <ThemeToggleButton />
+                </div>
+                <div
+                  className="fs-focus-nav fs-entry-pill rounded-lg"
+                  style={{ "--fs-delay": "195ms" } as React.CSSProperties}
+                >
+                  <LanguageSelector compact />
+                </div>
+                <div
+                  className="fs-focus-nav fs-entry-pill rounded-lg"
+                  style={{ "--fs-delay": "260ms" } as React.CSSProperties}
+                >
+                  <NotificationCenter />
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
-          <main className="fs-entry-canvas flex-1 min-w-0 overflow-y-auto px-4 pt-16 pb-20 md:p-5 lg:p-6">
+          <main
+            className={`fs-entry-canvas flex-1 min-w-0 overflow-y-auto ${
+              isPhoneMode ? "px-3.5 pt-[98px] pb-24" : "p-5 lg:p-6"
+            }`}
+          >
             <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/" element={<DashboardPage />} />
@@ -182,7 +199,9 @@ export const App: React.FC = () => {
       <ThemeProvider>
         <AuthProvider>
           <LanguageProvider>
-            <ProtectedShell />
+            <DeviceModeProvider>
+              <ProtectedShell />
+            </DeviceModeProvider>
           </LanguageProvider>
         </AuthProvider>
       </ThemeProvider>

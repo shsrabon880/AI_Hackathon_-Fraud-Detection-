@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Bell, CheckCheck, ShieldAlert, X } from "lucide-react";
+import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useRiskDecision } from "../context/RiskDecisionContext";
 
 export const NotificationCenter: React.FC = () => {
+  const { isPhoneMode } = useDeviceMode();
   const { t, formatDate } = useLanguage();
   const {
     notifications,
@@ -35,7 +37,13 @@ export const NotificationCenter: React.FC = () => {
       </button>
 
       {open && (
-        <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-11 z-50 w-[92vw] sm:w-96 max-h-[75vh] bg-[#0d1322] border border-[#243252] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+        <div
+          className={`fixed z-50 max-h-[75vh] bg-[#0d1322] border border-[#243252] rounded-xl shadow-2xl flex flex-col overflow-hidden ${
+            isPhoneMode
+              ? "top-[88px] left-1/2 -translate-x-1/2 w-[min(398px,calc(100vw-1.5rem))]"
+              : "sm:absolute right-3 sm:right-0 top-14 sm:top-11 w-[92vw] sm:w-96"
+          }`}
+        >
           <div className="px-4 py-3 border-b border-[#1d2842] flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-white">
               {t("notifications")} ({unreadCount})

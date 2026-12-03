@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../services/api";
 
@@ -272,6 +273,7 @@ const MarkdownRenderer: React.FC<{ content: string }> = ({ content }) => {
 
 export const FraudShieldAssistant: React.FC = () => {
   const { user } = useAuth();
+  const { isPhoneMode } = useDeviceMode();
   const { t, lang, dir } = useLanguage();
   const navigate = useNavigate();
 
@@ -515,7 +517,7 @@ export const FraudShieldAssistant: React.FC = () => {
 
   const handleNavigateRoute = (route: string) => {
     navigate(route);
-    if (!expanded && window.innerWidth < 768) {
+    if (!expanded && (isPhoneMode || window.innerWidth < 768)) {
       setOpen(false);
     }
   };
@@ -523,11 +525,20 @@ export const FraudShieldAssistant: React.FC = () => {
   const suggestedQuestions = lang === "bn" ? SUGGESTED_QUESTIONS_BN : SUGGESTED_QUESTIONS_EN;
 
   return (
-    <div dir={dir} className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+    <div
+      dir={dir}
+      className={`fixed z-40 flex flex-col items-end ${
+        isPhoneMode
+          ? "bottom-20 right-[max(0.875rem,calc(50%-202px))]"
+          : "bottom-5 right-5"
+      }`}
+    >
       {open && (
         <div
           className={`mb-3 bg-[#0b1020] border border-[#3a2c70] rounded-2xl shadow-[0_18px_60px_rgba(20,14,45,0.85)] flex flex-col overflow-hidden transition-all duration-200 ${
-            expanded
+            isPhoneMode
+              ? "w-[min(398px,calc(100vw-1.5rem))] h-[min(540px,calc(100vh-8rem))]"
+              : expanded
               ? "w-[94vw] sm:w-[860px] h-[82vh] max-h-[760px]"
               : "w-[92vw] sm:w-[450px] h-[600px] max-h-[80vh]"
           }`}
@@ -597,7 +608,11 @@ export const FraudShieldAssistant: React.FC = () => {
           <div className="flex-1 min-h-0 flex relative overflow-hidden">
             {/* Conversation History Sidebar */}
             {showHistorySidebar && (
-              <div className="w-64 bg-[#080c18] border-e border-[#1e2946] flex flex-col z-20 shrink-0">
+              <div
+                className={`bg-[#080c18] border-e border-[#1e2946] flex flex-col shrink-0 ${
+                  isPhoneMode ? "absolute inset-y-0 left-0 w-64 z-30 shadow-2xl" : "w-64 z-20"
+                }`}
+              >
                 <div className="p-3 border-b border-[#18223a] flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                     {t("ai_history")}

@@ -18,8 +18,10 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { DeviceModeSwitcher } from "../components/DeviceModeSwitcher";
 import { LanguageSelector } from "../components/LanguageSelector";
 import { useAuth } from "../context/AuthContext";
+import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../services/api";
 
@@ -79,6 +81,7 @@ export const OPTIONAL_PERMISSION_CARDS = [
 
 export const UserAgreementPage: React.FC = () => {
   const { user, refreshUser, logout } = useAuth();
+  const { isPhoneMode } = useDeviceMode();
   const { t, lang, dir } = useLanguage();
 
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({
@@ -220,7 +223,11 @@ export const UserAgreementPage: React.FC = () => {
   return (
     <div
       dir={dir}
-      className="min-h-screen bg-[#060913] text-slate-100 flex flex-col justify-between"
+      className={`min-h-screen bg-[#060913] text-slate-100 flex flex-col justify-between transition-[max-width] duration-200 motion-reduce:transition-none ${
+        isPhoneMode
+          ? "w-full max-w-[430px] mx-auto md:border-x md:border-[#231d42] md:shadow-[0_0_80px_rgba(124,58,237,0.16)]"
+          : "min-w-[1024px] lg:min-w-0 w-full"
+      }`}
     >
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#18223a] bg-[#080d1a]/95 backdrop-blur px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -238,10 +245,11 @@ export const UserAgreementPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <LanguageSelector />
-          {user && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d1426] border border-[#1f2c4a] text-xs text-slate-300 font-mono">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DeviceModeSwitcher compact={isPhoneMode} />
+          <LanguageSelector compact={isPhoneMode} />
+          {user && !isPhoneMode && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d1426] border border-[#1f2c4a] text-xs text-slate-300 font-mono">
               {user.email}
             </span>
           )}
