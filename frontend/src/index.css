@@ -388,14 +388,16 @@ html[data-theme="light"] input::placeholder {
 }
 
 /* ============================================================================
-   FinSphere AI – Cinematic Login-to-Dashboard Entry Choreography
-   Smooth zoom-focus shell reveal, top-to-bottom sidebar cascade, bento stagger
+   FinSphere AI – Cinematic Post-Login Vault Entry Choreography
+   Triggers cleanly when transitioning from Login -> Security Workspace
+   Auto-clears class after settle so hover-focus effects remain 100% crisp
    ============================================================================ */
-@keyframes fs-portal-shell-in {
+
+@keyframes fs-vault-canvas {
   0% {
     opacity: 0;
-    transform: scale(0.962);
-    filter: blur(8px);
+    transform: scale(0.962) translateY(8px);
+    filter: blur(10px);
   }
   55% {
     opacity: 1;
@@ -403,181 +405,151 @@ html[data-theme="light"] input::placeholder {
   }
   100% {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
   }
 }
 
-@keyframes fs-portal-curtain-fade {
-  0% {
-    opacity: 0.92;
-    backdrop-filter: blur(16px);
-    transform: scale(1.02);
-  }
-  100% {
-    opacity: 0;
-    backdrop-filter: blur(0px);
-    transform: scale(1);
-  }
-}
-
-@keyframes fs-portal-beam {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0.95;
-  }
-  80% {
-    transform: translateX(0%);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-}
-
-@keyframes fs-sidebar-slide-in {
+@keyframes fs-vault-sidebar {
   0% {
     opacity: 0;
-    transform: translateX(-28px);
-    filter: blur(6px);
+    transform: translateX(-26px);
+    filter: blur(4px);
   }
   100% {
     opacity: 1;
     transform: translateX(0);
-    filter: blur(0);
+    filter: blur(0px);
   }
 }
 
-@keyframes fs-sidebar-item-in {
+@keyframes fs-vault-nav-cascade {
   0% {
     opacity: 0;
-    transform: translateX(-16px) scale(0.97);
-    filter: blur(4px);
+    transform: translateX(-18px) scale(0.97);
+    filter: blur(3px);
   }
   100% {
     opacity: 1;
     transform: translateX(0) scale(1);
-    filter: blur(0);
+    filter: blur(0px);
   }
 }
 
-@keyframes fs-bento-card-in {
+@keyframes fs-vault-topbar-welcome {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.968);
-    filter: blur(6px);
+    transform: translateY(-10px) translateX(-8px);
+    filter: blur(7px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translateY(0) translateX(0);
+    filter: blur(0px);
   }
 }
 
-@keyframes fs-topbar-pill-in {
+@keyframes fs-vault-pill-pop {
   0% {
     opacity: 0;
-    transform: translateY(-8px) scale(0.92);
+    transform: scale(0.84) translateY(-6px);
     filter: blur(4px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
   }
 }
 
-.fs-portal-shell-enter {
-  animation: fs-portal-shell-in 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+@keyframes fs-vault-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.972);
+    filter: blur(6px);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
 }
 
-.fs-portal-curtain {
-  background-color: rgba(6, 9, 19, 0.38);
-  animation: fs-portal-curtain-fade 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes fs-vault-aurora {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
 }
 
-html[data-theme="light"] .fs-portal-curtain {
-  background-color: rgba(243, 246, 252, 0.45);
+@keyframes fs-btn-scan {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
 }
 
-html[data-theme="light"] .fs-welcome-pill {
-  background-color: rgba(124, 58, 237, 0.1) !important;
-  border-color: rgba(124, 58, 237, 0.28) !important;
-  color: #4c1d95 !important;
+.fs-btn-scan-sheen {
+  animation: fs-btn-scan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.fs-portal-beam {
-  animation: fs-portal-beam 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.fs-vault-entering .fs-entry-canvas {
+  animation: fs-vault-canvas 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.fs-sidebar-enter {
-  animation: fs-sidebar-slide-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+.fs-vault-entering .fs-entry-aurora {
+  animation: fs-vault-aurora 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.fs-sidebar-item-enter {
-  animation: fs-sidebar-item-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--fs-stagger, 0) * 34ms + 70ms);
+.fs-vault-entering .fs-entry-sidebar {
+  animation: fs-vault-sidebar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.fs-bento-enter {
-  animation: fs-bento-card-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--fs-stagger, 0) * 65ms + 60ms);
+.fs-vault-entering .fs-entry-brand {
+  animation: fs-vault-nav-cascade 420ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
 }
 
-.fs-topbar-pill-enter {
-  animation: fs-topbar-pill-in 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--fs-stagger, 0) * 55ms + 90ms);
+.fs-vault-entering .fs-entry-nav {
+  animation: fs-vault-nav-cascade 430ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fs-i, 0) * 34ms + 85ms) both;
+}
+
+.fs-vault-entering .fs-entry-footer {
+  animation: fs-vault-nav-cascade 460ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+.fs-vault-entering .fs-entry-welcome {
+  animation: fs-vault-topbar-welcome 540ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+
+.fs-vault-entering .fs-entry-pill {
+  animation: fs-vault-pill-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--fs-delay, 140ms) both;
+}
+
+.fs-vault-entering .fs-entry-card {
+  animation: fs-vault-card-in 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--fs-delay, 120ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fs-portal-shell-enter,
-  .fs-portal-curtain,
-  .fs-portal-beam,
-  .fs-sidebar-enter,
-  .fs-sidebar-item-enter,
-  .fs-bento-enter,
-  .fs-topbar-pill-enter {
+  .fs-vault-entering .fs-entry-canvas,
+  .fs-vault-entering .fs-entry-aurora,
+  .fs-vault-entering .fs-entry-sidebar,
+  .fs-vault-entering .fs-entry-brand,
+  .fs-vault-entering .fs-entry-nav,
+  .fs-vault-entering .fs-entry-footer,
+  .fs-vault-entering .fs-entry-welcome,
+  .fs-vault-entering .fs-entry-pill,
+  .fs-vault-entering .fs-entry-card,
+  .fs-btn-scan-sheen {
     animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
   }
 }
-
-/* Continuous Risk-Reactive Radar & Waveform Animations */
-@keyframes fs-radar-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes fs-wave-bar {
-  0%, 100% {
-    transform: scaleY(0.32);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-.fs-radar-sweep {
-  animation: fs-radar-spin var(--fs-radar-speed, 4s) linear infinite;
-}
-
-.fs-radar-ring-rev {
-  animation: fs-radar-spin 11s linear infinite reverse;
-}
-
-.fs-wave-bar {
-  transform-origin: bottom;
-  animation: fs-wave-bar var(--fs-wave-speed, 1.1s) ease-in-out infinite;
-  animation-delay: var(--fs-wave-delay, 0ms);
-}
-
 

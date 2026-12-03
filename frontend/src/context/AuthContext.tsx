@@ -43,7 +43,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   justLoggedIn: boolean;
-  entrySeq: number;
+  clearJustLoggedIn: () => void;
   login: (
     email: string,
     password: string,
@@ -63,7 +63,7 @@ interface AuthContextValue {
     confirmPassword: string
   ) => Promise<{ message: string }>;
   logout: () => Promise<void>;
-  refreshUser: (triggerEntry?: boolean) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,25 +71,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState<boolean>(() => Boolean(api.getToken()));
-  const [justLoggedIn, setJustLoggedIn] = useState(false);
-  const [entrySeq, setEntrySeq] = useState(0);
+  const [justLoggedIn, setJustLoggedIn] = useState<boolean>(false);
 
-  const triggerPortalEntry = () => {
-    setJustLoggedIn(true);
-    setEntrySeq((n) => n + 1);
-  };
+  const clearJustLoggedIn = () => setJustLoggedIn(false);
 
-  useEffect(() => {
-    if (!justLoggedIn) return;
-    const t = window.setTimeout(() => setJustLoggedIn(false), 2600);
-    return () => window.clearTimeout(t);
-  }, [justLoggedIn, entrySeq]);
-
-  const refreshUser = async (triggerEntry = false) => {
+  const refreshUser = async () => {
     try {
       const me = await api.request<AuthUser>("/api/v1/auth/me");
       setUser(me);
-      if (triggerEntry) triggerPortalEntry();
     } catch {
       setUser(null);
       api.setToken(null);
@@ -127,11 +116,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.access_token) {
       api.setToken(res.access_token);
     }
+    setJustLoggedIn(true);
     if (res.user) {
       setUser(res.user);
-      triggerPortalEntry();
     } else {
-      await refreshUser(true);
+      await refreshUser();
     }
     return { mfa_required: false };
   };
@@ -211,7 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         justLoggedIn,
-        entrySeq,
+        clearJustLoggedIn,
         login,
         register,
         verifySignupOtp,

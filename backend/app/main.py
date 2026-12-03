@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import time
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -26,6 +26,7 @@ from app.api.v1 import (
     users,
 )
 from app.core.config import get_settings
+from app.mcp_server import handle_mcp_websocket_message, mcp
 from app.db.database import Base, SessionLocal, engine, ensure_sqlite_schema, get_db
 from app.db.seed import seed_initial_data
 from app.models.models import ServiceHealth
@@ -158,3 +159,22 @@ app.include_router(intelligence.router, prefix=API_PREFIX)
 app.include_router(recipient_intel.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(consents.router, prefix=API_PREFIX)
+
+
+@app.websocket("/ws/mcp")
+async def mcp_websocket_endpoint(websocket: WebSocket):
+    """WebSocket transport for FinSphere-FraudShield-MCP (JSON-RPC 2.0)."""
+    await websocket.accept()
+    try:
+        while True:
+            raw = await websocket.receive_text()
+            reply = handle_mcp_websocket_message(raw)
+            if reply is not None:
+                await websocket.send_text(reply)
+    except WebSocketDisconnect:
+        pass
+
+
+# Mount Streamable HTTP (/mcp) and legacy SSE (/sse) MCP transports
+app.mount("/mcp", mcp.streamable_http_app())
+app.mount("/sse", mcp.sse_app())

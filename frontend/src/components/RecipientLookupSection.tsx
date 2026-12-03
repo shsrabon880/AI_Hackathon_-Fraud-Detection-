@@ -34,15 +34,23 @@ const BD_BANKS = [
   { code: "scb_bd", name: "Standard Chartered Bangladesh" },
 ];
 
+const TEAM_DEMO_CHIPS = [
+  { phone: "01782670589", label: "01782670589 · Srabon (24)" },
+  { phone: "01858500761", label: "01858500761 · Hasibur Rahman (25)" },
+  { phone: "01788930055", label: "01788930055 · Nazia Islam (23)" },
+  { phone: "01776277356", label: "01776277356 · Mehedi Minhaz (25)" },
+  { phone: "01315244948", label: "01315244948 · Nihar Ranjan Roy (24)" },
+];
+
 const JUDGE_SCENARIOS = [
   {
     id: "A",
     label: "Scenario A: Low Risk",
     cls: "bg-emerald-500/15 border-emerald-500/35 text-emerald-300",
-    phone: "01858500761",
-    bankCode: "city_bank",
-    bankName: "City Bank",
-    account: "200112233445",
+    phone: "01782670589",
+    bankCode: "brac_bank",
+    bankName: "BRAC Bank",
+    account: "100234567890",
   },
   {
     id: "B",
@@ -57,7 +65,7 @@ const JUDGE_SCENARIOS = [
     id: "C",
     label: "Scenario C: High Risk",
     cls: "bg-red-500/15 border-red-500/35 text-red-300",
-    phone: "01782670589",
+    phone: "01999884433",
     bankCode: "islami_bank",
     bankName: "Islami Bank Bangladesh",
     account: "400999884491",
@@ -361,6 +369,28 @@ export const RecipientLookupSection: React.FC = () => {
                 {loadingPhone ? "Analyzing..." : "Inspect"}
               </button>
             </form>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="text-slate-400 font-medium">Demo Profiles:</span>
+              {TEAM_DEMO_CHIPS.map((c) => (
+                <button
+                  key={c.phone}
+                  type="button"
+                  onClick={() => {
+                    setDemoMode(true);
+                    setPhoneInput(c.phone);
+                    lookupPhone(c.phone, true, true);
+                  }}
+                  className={`px-2.5 py-1 rounded-md border transition-colors ${
+                    phoneInput === c.phone
+                      ? "bg-[#2e2259] border-[#6b4ee6] text-white"
+                      : "bg-[#080c17] border-[#1d2842] text-slate-300 hover:text-white"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

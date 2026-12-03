@@ -1,8 +1,12 @@
 """FinSphere AI - FraudShield MCP (Model Context Protocol) Server.
 
 Exposes privacy-safe recipient phone intelligence and bank account risk lookup
-tools over stdio transport for MCP-compatible AI clients.
+tools over stdio, Streamable HTTP, SSE (legacy), and WebSocket transports.
 """
+
+import argparse
+import json
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
@@ -106,5 +110,98 @@ def list_supported_bd_banks() -> list[str]:
     ]
 
 
+_TOOL_REGISTRY = {
+    "lookup_recipient_phone": {
+        "fn": lookup_recipient_phone,
+        "description": "Evaluate a Bangladeshi mobile number (01XXXXXXXXX or +8801XXXXXXXXX) for recipient risk.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"phone": {"type": "string"}},
+            "required": ["phone"],
+        },
+    },
+    "lookup_bank_account": {
+        "fn": lookup_bank_account,
+        "description": "Check a Bangladeshi bank account number for verification status and risk indicators.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "bank_name": {"type": "string"},
+                "account_number": {"type": "string"},
+            },
+            "required": ["bank_name", "account_number"],
+        },
+    },
+    "list_supported_bd_banks": {
+        "fn": list_supported_bd_banks,
+        "description": "Return the list of supported Bangladeshi banks in FraudShield.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+}
+
+
+def handle_mcp_websocket_message(raw: str) -> str | None:
+    """Handle a JSON-RPC 2.0 MCP message received over WebSocket."""
+    try:
+        req: dict[str, Any] = json.loads(raw)
+    except json.JSONDecodeError:
+        return json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
+
+    req_id = req.get("id")
+    method = req.get("method", "")
+    params = req.get("params") or {}
+
+    if method == "notifications/initialized":
+        return None
+    if method == "ping":
+        return json.dumps({"jsonrpc": "2.0", "id": req_id, "result": {}})
+    if method == "initialize":
+        return json.dumps({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": "2025-03-26",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "FinSphere-FraudShield-MCP", "version": "1.0.0"},
+            },
+        })
+    if method == "tools/list":
+        tools = [
+            {"name": name, "description": meta["description"], "inputSchema": meta["inputSchema"]}
+            for name, meta in _TOOL_REGISTRY.items()
+        ]
+        return json.dumps({"jsonrpc": "2.0", "id": req_id, "result": {"tools": tools}})
+    if method == "tools/call":
+        name = params.get("name", "")
+        args = params.get("arguments") or {}
+        meta = _TOOL_REGISTRY.get(name)
+        if not meta:
+            return json.dumps({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32601, "message": f"Unknown tool: {name}"},
+            })
+        result = meta["fn"](**args)
+        return json.dumps({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {"content": [{"type": "text", "text": json.dumps(result)}]},
+        })
+
+    return json.dumps({
+        "jsonrpc": "2.0",
+        "id": req_id,
+        "error": {"code": -32601, "message": f"Method not found: {method}"},
+    })
+
+
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    parser = argparse.ArgumentParser(description="FinSphere FraudShield MCP Server")
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "streamable-http", "sse"],
+        default="stdio",
+        help="MCP transport mode",
+    )
+    args = parser.parse_args()
+    mcp.run(transport=args.transport)

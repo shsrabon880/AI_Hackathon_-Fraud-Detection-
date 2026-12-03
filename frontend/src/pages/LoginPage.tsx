@@ -793,26 +793,31 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-60 text-white text-sm font-semibold transition-all active:scale-[0.985] flex items-center justify-center gap-2 shadow-lg shadow-purple-900/25"
+                className={`relative overflow-hidden w-full py-2.5 rounded-lg bg-[#4c3599] hover:bg-[#5c41b8] disabled:opacity-90 text-white text-sm font-semibold transition-all duration-200 ${
+                  submitting ? "shadow-[0_0_24px_rgba(139,92,246,0.55)]" : ""
+                }`}
               >
-                {submitting ? (
-                  <>
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                    <span>Entering...</span>
-                  </>
-                ) : mode === "register" ? (
-                  t("sign_up")
-                ) : mode === "forgot" ? (
-                  forgotOtpSent ? (
-                    t("reset_password_btn")
-                  ) : (
-                    t("send_reset_otp")
-                  )
-                ) : mfaRequired ? (
-                  "Verify MFA & Log In"
-                ) : (
-                  t("sign_in")
+                {submitting && (
+                  <span
+                    aria-hidden="true"
+                    className="fs-btn-scan-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[-18deg]"
+                  />
                 )}
+                <span className="relative z-10 inline-flex items-center justify-center gap-2">
+                  {submitting
+                    ? mode === "login"
+                      ? "Entering Workspace..."
+                      : "..."
+                    : mode === "register"
+                    ? t("sign_up")
+                    : mode === "forgot"
+                    ? forgotOtpSent
+                      ? t("reset_password_btn")
+                      : t("send_reset_otp")
+                    : mfaRequired
+                    ? "Verify MFA & Log In"
+                    : t("sign_in")}
+                </span>
               </button>
 
               {mode === "forgot" && (

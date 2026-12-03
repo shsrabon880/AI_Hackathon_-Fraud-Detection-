@@ -64,22 +64,18 @@ CONSENTED_DEMO_PHONES: Dict[str, Dict[str, Any]] = {
         "latitude": 23.8365,
         "longitude": 90.3695,
         "provider": "bKash / BRAC Bank",
-        "account_verification": "Flagged — Critical Risk",
+        "account_verification": "Verified",
         "number_verification": "Verified (Consented Demo Profile)",
-        "scenario": "Critical Risk Demo Profile (92%)",
-        "risk_score": 92.0,
-        "confidence": 96,
-        "scam_indicators": [
-            "Synthetic high-velocity cash-out pattern detected (DEMO DATA)",
-            "Cross-border suspicious IP anomaly linked to offshore gateway",
-            "Repeated high-risk transfer alerts triggered",
-        ],
-        "complaints": 4,
-        "public_risk_info": "Demo Profile flagged at 92% Critical Risk: unusual offshore IP velocity and high-risk transfer signals.",
+        "scenario": "Scenario A — Verified Team Demo Profile (Low Risk)",
+        "risk_score": 12.0,
+        "confidence": 94,
+        "scam_indicators": [],
+        "complaints": 0,
+        "public_risk_info": "Clean verified account with consistent Dhaka activity.",
         "demo_transactions": [
-            {"tx_ref": "DEMO-SR-101", "days_ago": 0, "amount": 145000.0, "method": "Cash Out", "provider": "BRAC Bank", "sender_masked": "****1200", "recipient_masked": "****0589", "recipient_name": "Srabon", "status": "Auto-Rejected", "location": "Moscow, Russia", "lat": 55.7558, "lon": 37.6173, "risk_score": 92.0},
-            {"tx_ref": "DEMO-SR-102", "days_ago": 2, "amount": 52000.0, "method": "MFS Transfer", "provider": "bKash", "sender_masked": "****1200", "recipient_masked": "****0589", "recipient_name": "Srabon", "status": "Flagged", "location": "Dhaka, Bangladesh", "lat": 23.8365, "lon": 90.3695, "risk_score": 86.0},
-            {"tx_ref": "DEMO-SR-103", "days_ago": 11, "amount": 2200.0, "method": "Payment", "provider": "bKash", "sender_masked": "****0589", "recipient_masked": "****8831", "recipient_name": "Shwapno Superstore", "status": "Completed", "location": "Mirpur, Dhaka", "lat": 23.8223, "lon": 90.3654, "risk_score": 14.0},
+            {"tx_ref": "DEMO-SR-101", "days_ago": 1, "amount": 4500.0, "method": "MFS Transfer", "provider": "bKash", "sender_masked": "****1200", "recipient_masked": "****0589", "recipient_name": "Srabon", "status": "Completed", "location": "Dhaka, Bangladesh", "lat": 23.8365, "lon": 90.3695, "risk_score": 11.0},
+            {"tx_ref": "DEMO-SR-102", "days_ago": 5, "amount": 12000.0, "method": "NPSB Transfer", "provider": "BRAC Bank", "sender_masked": "****1200", "recipient_masked": "****0589", "recipient_name": "Srabon", "status": "Completed", "location": "Dhaka, Bangladesh", "lat": 23.8103, "lon": 90.4125, "risk_score": 12.0},
+            {"tx_ref": "DEMO-SR-103", "days_ago": 11, "amount": 2200.0, "method": "Payment", "provider": "bKash", "sender_masked": "****0589", "recipient_masked": "****8831", "recipient_name": "Shwapno Superstore", "status": "Completed", "location": "Mirpur, Dhaka", "lat": 23.8223, "lon": 90.3654, "risk_score": 9.0},
         ],
     },
     "01858500761": {
@@ -308,9 +304,9 @@ def list_demo_scenarios(user: User = Depends(get_current_user)):
             for k in ("01782670589", "01858500761", "01788930055", "01776277356", "01315244948")
         ],
         "judge_scenarios": [
-            {"id": "A", "label": "Scenario A: Low Risk", "phone": "01858500761", "bank_code": "city_bank", "bank_account": "200112233445"},
+            {"id": "A", "label": "Scenario A: Low Risk", "phone": "01782670589", "bank_code": "brac_bank", "bank_account": "100234567890"},
             {"id": "B", "label": "Scenario B: Medium Risk", "phone": "01855992211", "bank_code": "dhaka_bank", "bank_account": "300998877665"},
-            {"id": "C", "label": "Scenario C: High Risk", "phone": "01782670589", "bank_code": "islami_bank", "bank_account": "400999884491"},
+            {"id": "C", "label": "Scenario C: High Risk", "phone": "01999884433", "bank_code": "islami_bank", "bank_account": "400999884491"},
         ],
     }
 

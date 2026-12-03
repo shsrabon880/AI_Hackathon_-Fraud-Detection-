@@ -8,23 +8,44 @@ interface RiskGaugeProps {
 
 export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
   const target = Math.max(0, Math.min(100, Number(score) || 0));
-  const [displayScore, setDisplayScore] = useState(0);
-  const currentRef = useRef(0);
+  const [animatedScore, setAnimatedScore] = useState<number>(0);
+  const currentRef = useRef<number>(0);
 
   useEffect(() => {
-    const startVal = currentRef.current;
-    const startTime = performance.now();
-    const duration = 680;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      currentRef.current = target;
+      setAnimatedScore(target);
+      return;
+    }
+
+    const from = currentRef.current;
+    const delta = target - from;
+    if (Math.abs(delta) < 0.05) {
+      currentRef.current = target;
+      setAnimatedScore(target);
+      return;
+    }
+
+    const duration = 760;
+    const start = performance.now();
     let rafId = 0;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
+      const elapsed = now - start;
+      const t = Math.min(1, elapsed / duration);
+      // Smooth easeOutCubic
       const eased = 1 - Math.pow(1 - t, 3);
-      const next = startVal + (target - startVal) * eased;
-      currentRef.current = next;
-      setDisplayScore(next);
+      const val = from + delta * eased;
+      currentRef.current = val;
+      setAnimatedScore(val);
       if (t < 1) {
         rafId = requestAnimationFrame(tick);
+      } else {
+        currentRef.current = target;
+        setAnimatedScore(target);
       }
     };
 
@@ -32,7 +53,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
     return () => cancelAnimationFrame(rafId);
   }, [target]);
 
-  const clamped = Math.max(0, Math.min(100, displayScore));
+  const clamped = Math.max(0, Math.min(100, animatedScore));
   // Semicircle from -90 deg (left, 0) to +90 deg (right, 100)
   const angleDeg = -90 + (clamped / 100) * 180;
   const angleRad = ((angleDeg - 90) * Math.PI) / 180;
