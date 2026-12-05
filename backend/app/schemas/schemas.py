@@ -121,10 +121,27 @@ class MFAConfirmRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=8)
 
 
-# ---------- Connectors ----------
+# ---------- Connectors & Global Banking Directory ----------
 class ConnectorActionRequest(BaseModel):
     masked_account: Optional[str] = Field(default=None, max_length=32)
     is_sandbox: bool = True
+
+
+class DirectoryOAuthAuthorizeRequest(BaseModel):
+    account_type: str = Field(default="Checking / Current", min_length=2, max_length=64)
+    account_label: Optional[str] = Field(default=None, max_length=32)
+    requested_permissions: list[str] = Field(default_factory=lambda: ["Transaction History", "Account Statements", "Balance Metadata"])
+
+
+class DirectoryOAuthCallbackRequest(BaseModel):
+    state: str = Field(..., min_length=8, max_length=128)
+    decision: str = Field(..., pattern="^(approve|reject)$")
+    account_label: Optional[str] = Field(default=None, max_length=32)
+    granted_permissions: list[str] = Field(default_factory=lambda: ["Transaction History", "Account Statements"])
+
+
+class ConnectedAccountPermissionsUpdate(BaseModel):
+    granted_permissions: list[str] = Field(..., min_length=1, max_length=10)
 
 
 # ---------- Transactions ----------

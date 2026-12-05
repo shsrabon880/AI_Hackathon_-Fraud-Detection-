@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 
-const UPLOADED_LOGOS: Record<string, { src: string; bg: string; pad?: string }> = {
+const VERIFIED_LOCAL_LOGOS: Record<string, { src: string; bg: string; pad?: string }> = {
   city_bank: { src: "/logos/city_bank.webp", bg: "bg-[#080c17]", pad: "p-1" },
   dbbl: { src: "/logos/dbbl.jpg", bg: "bg-white", pad: "p-1" },
   dhaka_bank: { src: "/logos/dhaka_bank.png", bg: "bg-[#f3f4f6]", pad: "p-1" },
@@ -17,17 +17,43 @@ const UPLOADED_LOGOS: Record<string, { src: string; bg: string; pad?: string }> 
   upay: { src: "/logos/upay.png", bg: "bg-white", pad: "p-1" },
 };
 
-export const InstitutionLogo: React.FC<{ code: string; name: string }> = ({ code, name }) => {
-  const uploaded = UPLOADED_LOGOS[code];
+function computeInitials(name: string): string {
+  const words = (name || "")
+    .replace(/[^A-Za-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !["of", "the", "and", "limited", "plc", "bank"].includes(w.toLowerCase()));
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  return (name || "BK").replace(/\s+/g, "").slice(0, 2).toUpperCase();
+}
 
-  if (uploaded) {
+export const InstitutionLogo: React.FC<{
+  code?: string | null;
+  logoSource?: string | null;
+  logoVerified?: boolean;
+  name: string;
+  size?: "md" | "lg";
+}> = ({ code, logoSource, logoVerified, name, size = "md" }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const localMatch = code ? VERIFIED_LOCAL_LOGOS[code] : undefined;
+  const resolvedSrc = logoVerified && logoSource ? logoSource : localMatch?.src;
+  const boxDim = size === "lg" ? "w-14 h-14" : "w-12 h-12";
+  const isTransparentAutoThemeSvg = resolvedSrc?.includes("fr_boursobank.svg");
+  const containerBg = localMatch?.bg || (isTransparentAutoThemeSvg ? "bg-slate-200" : "bg-white");
+
+  if (resolvedSrc && !imgFailed) {
     return (
       <div
-        className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center border border-white/15 shadow-sm shrink-0 ${uploaded.pad || "p-1"} ${uploaded.bg}`}
+        className={`${boxDim} rounded-xl overflow-hidden flex items-center justify-center border border-white/15 shadow-sm shrink-0 ${
+          localMatch?.pad || "p-1.5"
+        } ${containerBg}`}
+        title={`${name} (Verified Brand Logo)`}
       >
         <img
-          src={uploaded.src}
+          src={resolvedSrc}
           alt={`${name} official logo`}
+          onError={() => setImgFailed(true)}
           className="w-full h-full object-contain"
         />
       </div>
@@ -36,10 +62,11 @@ export const InstitutionLogo: React.FC<{ code: string; name: string }> = ({ code
 
   return (
     <div
-      className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm tracking-tight shadow-inner border border-white/10 shrink-0 bg-slate-700 text-white"
-      aria-label={`${name} logo`}
+      className={`${boxDim} rounded-xl flex items-center justify-center font-bold text-sm tracking-tight shadow-inner border border-indigo-400/25 shrink-0 bg-gradient-to-br from-[#161e38] to-[#0f1529] text-indigo-200`}
+      aria-label={`${name} initials emblem`}
+      title={`${name} — Initials Fallback (No unverified logo displayed)`}
     >
-      <span>{name.slice(0, 2).toUpperCase()}</span>
+      <span>{computeInitials(name)}</span>
     </div>
   );
 };

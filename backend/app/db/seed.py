@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.agents.orchestrator import run_agentic_decision_workflow
-from app.core.security import hash_password
+from app.core.security import encrypt_sensitive, hash_password
+from app.data.banking_directory import seed_global_banking_directory
 from app.ml.risk_engine import score_transaction
 from app.models.models import (
     AuditLog,
@@ -16,6 +17,7 @@ from app.models.models import (
     ServiceHealth,
     Transaction,
     User,
+    UserConnectedAccount,
 )
 
 
@@ -207,6 +209,9 @@ def seed_initial_data(db: Session) -> None:
 
     db.commit()
 
+    # Always keep the verified Global Banking Directory up to date
+    seed_global_banking_directory(db)
+
     # 3. Demo Users (Admin + Standard User for strict isolation testing)
     if db.query(User).count() > 0:
         return
@@ -254,6 +259,34 @@ def seed_initial_data(db: Session) -> None:
 
     ensure_user_connectors(db, admin_user.id, connect_defaults=True)
     ensure_user_connectors(db, standard_user.id, connect_defaults=False)
+
+    # Sync default sandbox connected accounts for demo admin cleanly into UserConnectedAccount
+    admin_conns = (
+        db.query(Connector)
+        .filter(Connector.user_id == admin_user.id, Connector.connection_status == "Connected")
+        .all()
+    )
+    for c in admin_conns:
+        inst_id = f"bd_{c.institution_code}"
+        if not db.query(UserConnectedAccount).filter(
+            UserConnectedAccount.user_id == admin_user.id,
+            UserConnectedAccount.institution_id == inst_id,
+        ).first():
+            db.add(
+                UserConnectedAccount(
+                    user_id=admin_user.id,
+                    institution_id=inst_id,
+                    country_code="BD",
+                    masked_account_reference=c.masked_account or "****1001",
+                    account_type="Personal MFS Wallet" if c.category == "mfs" else "Checking / Current",
+                    authorization_status="Connected",
+                    granted_permissions_json=c.data_sources_json,
+                    token_reference_encrypted=encrypt_sensitive(f"demo_sandbox_ref_{c.institution_code}"),
+                    is_sandbox=True,
+                    last_sync_at=c.last_sync_at or now,
+                )
+            )
+    db.commit()
 
     # 4. Seed Devices for admin_user (honest nulls for restricted mobile hardware/SIM fields)
     dev_trusted = Device(

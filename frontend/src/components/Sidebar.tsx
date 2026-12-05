@@ -86,7 +86,9 @@ export const Sidebar: React.FC = () => {
             title={collapsed ? item.label : undefined}
             style={{ "--fs-i": idx } as React.CSSProperties}
             className={({ isActive }) =>
-              `fs-focus-nav-side fs-entry-nav flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
+              `fs-focus-nav-side fs-entry-nav flex items-center ${
+                collapsed ? "justify-center px-0" : "gap-3 px-3"
+              } py-2.5 rounded-lg text-[13.5px] font-medium transition-colors min-h-[40px] ${
                 isActive
                   ? "bg-[#2e2259] text-[#c4b5fd] shadow-sm"
                   : "text-[#9490ad] hover:text-slate-100 hover:bg-[#1b1635]"
@@ -134,7 +136,9 @@ export const Sidebar: React.FC = () => {
                   title={collapsed ? item.label : undefined}
                   style={{ "--fs-i": primaryNav.length + idx } as React.CSSProperties}
                   className={({ isActive }) =>
-                    `fs-focus-nav-side fs-entry-nav flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
+                    `fs-focus-nav-side fs-entry-nav flex items-center ${
+                      collapsed ? "justify-center px-0" : "gap-3 px-3"
+                    } py-2 rounded-lg text-[13px] font-medium transition-colors min-h-[38px] ${
                       isActive
                         ? "bg-[#2e2259] text-[#c4b5fd]"
                         : "text-[#8b86a6] hover:text-slate-100 hover:bg-[#1b1635]"
@@ -166,16 +170,20 @@ export const Sidebar: React.FC = () => {
       {!isPhoneMode && (
       <aside
         className={`flex ${
-          collapsed ? "w-[74px]" : "w-[252px]"
+          collapsed ? "w-[84px]" : "w-[252px]"
         } shrink-0 bg-[#120f24] border-e border-[#231d42] flex-col transition-all duration-200 select-none fs-entry-sidebar`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[#211b3d]">
-          <div className="flex items-center gap-2.5 overflow-hidden fs-entry-brand">
+        <div
+          className={`h-16 ${
+            collapsed ? "px-2 gap-1" : "px-4 gap-2"
+          } flex items-center justify-between border-b border-[#211b3d]`}
+        >
+          <div className={`flex items-center gap-2.5 fs-entry-brand ${collapsed ? "shrink-0" : "min-w-0 overflow-hidden"}`}>
             <div className="w-9 h-9 rounded-lg bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center shrink-0">
               <Cpu className="w-5 h-5 text-[#a78bfa]" />
             </div>
             {!collapsed && (
-              <div className="leading-tight truncate">
+              <div className="leading-tight truncate min-w-0">
                 <div className="text-[13px] font-bold tracking-tight text-white">FinSphere AI</div>
                 <div className="text-[10px] font-medium text-[#a78bfa] tracking-wider uppercase">
                   FraudShield
@@ -187,7 +195,10 @@ export const Sidebar: React.FC = () => {
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#1f193d] transition-colors"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`${
+              collapsed ? "p-1" : "p-1.5"
+            } rounded-md text-slate-400 hover:text-white hover:bg-[#1f193d] transition-colors shrink-0`}
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>

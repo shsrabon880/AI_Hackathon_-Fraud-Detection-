@@ -468,3 +468,98 @@ class ObjectArtifact(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
 
 
+class DirectoryCountry(Base):
+    __tablename__ = "directory_countries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    country_code = Column(String(4), unique=True, nullable=False, index=True)
+    official_name = Column(String(120), nullable=False)
+    flag_emoji = Column(String(16), nullable=False)
+    currency_code = Column(String(8), nullable=False, default="USD")
+    official_languages_json = Column(Text, nullable=False, default='["en"]')
+    localized_names_json = Column(Text, nullable=False, default="{}")
+    regulator_name = Column(String(180), nullable=False)
+    regulator_url = Column(String(255), nullable=False)
+    open_banking_framework = Column(String(160), nullable=False, default="Not Mandated / Bank-Specific")
+    is_active = Column(Boolean, nullable=False, default=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+    institutions = relationship("DirectoryInstitution", back_populates="country_rel", cascade="all, delete-orphan")
+
+
+class DirectoryInstitution(Base):
+    __tablename__ = "directory_institutions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    institution_id = Column(String(80), unique=True, nullable=False, index=True)
+    legacy_code = Column(String(64), nullable=True, index=True)
+    country_code = Column(String(4), ForeignKey("directory_countries.country_code", ondelete="CASCADE"), nullable=False, index=True)
+    official_name = Column(String(160), nullable=False)
+    short_name = Column(String(64), nullable=False)
+    institution_type = Column(String(64), nullable=False, index=True)
+    official_website = Column(String(255), nullable=False)
+    support_website = Column(String(255), nullable=False)
+    support_contact = Column(String(160), nullable=False, default="Official Website Support Portal")
+    logo_source = Column(String(255), nullable=True)
+    logo_verified = Column(Boolean, nullable=False, default=False)
+    official_data_source = Column(String(255), nullable=False)
+    verification_status = Column(String(32), nullable=False, default="verified")  # verified | unverified
+    last_verified_date = Column(String(24), nullable=False, default="2026-12-05")
+    account_types_json = Column(Text, nullable=False, default='["Checking / Current", "Savings"]')
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    country_rel = relationship("DirectoryCountry", back_populates="institutions")
+    provider = relationship("ConnectionProvider", back_populates="institution", uselist=False, cascade="all, delete-orphan")
+
+
+class ConnectionProvider(Base):
+    __tablename__ = "connection_providers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    institution_id = Column(
+        String(80),
+        ForeignKey("directory_institutions.institution_id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    provider_name = Column(String(120), nullable=False)
+    integration_type = Column(String(80), nullable=False)  # Open Banking OAuth2 | Official Sandbox | Statement Only
+    api_availability = Column(Boolean, nullable=False, default=False)
+    sandbox_availability = Column(Boolean, nullable=False, default=False)
+    production_availability = Column(Boolean, nullable=False, default=False)
+    documentation_url = Column(String(255), nullable=True)
+    oauth_authorize_url = Column(String(255), nullable=True)
+    integration_status = Column(String(80), nullable=False)  # Sandbox Simulation Available | Official OAuth Ready | Direct Connection Not Available
+    supported_scopes_json = Column(Text, nullable=False, default='["Transaction History", "Account Statements", "Balance Metadata"]')
+    notes = Column(Text, nullable=False, default="")
+
+    institution = relationship("DirectoryInstitution", back_populates="provider")
+
+
+class UserConnectedAccount(Base):
+    __tablename__ = "user_connected_accounts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    institution_id = Column(
+        String(80),
+        ForeignKey("directory_institutions.institution_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    country_code = Column(String(4), nullable=False, index=True)
+    masked_account_reference = Column(String(32), nullable=False)
+    account_type = Column(String(64), nullable=False, default="Checking / Current")
+    authorization_status = Column(String(32), nullable=False, default="Connected", index=True)  # Pending | Connected | Disconnected | Revoked
+    granted_permissions_json = Column(Text, nullable=False, default='["Transaction History", "Account Statements"]')
+    token_reference_encrypted = Column(String(512), nullable=True)
+    oauth_state = Column(String(128), nullable=True, index=True)
+    is_sandbox = Column(Boolean, nullable=False, default=True)
+    last_sync_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+
+    institution = relationship("DirectoryInstitution")
+
+
