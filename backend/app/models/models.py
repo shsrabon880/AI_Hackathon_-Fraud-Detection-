@@ -486,6 +486,57 @@ class AvatarStorageBlob(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+class RecipientSearchHistory(Base):
+    __tablename__ = "recipient_search_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    search_type = Column(String(32), nullable=False, index=True)  # phone | bank_account | mfs_account | transaction_id | recipient_ref
+    masked_identifier = Column(String(96), nullable=False)
+    recipient_ref_id = Column(String(64), nullable=True, index=True)
+    result_status = Column(String(48), nullable=False, default="insufficient_info")
+    evidence_status = Column(String(48), nullable=False, default="No Recorded Information")
+    risk_score = Column(Float, nullable=True)
+    risk_classification = Column(String(48), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+
+class FraudIncidentReport(Base):
+    __tablename__ = "fraud_incident_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    report_id = Column(String(64), unique=True, nullable=False, index=True)
+    incident_ref = Column(String(96), nullable=False, index=True)
+    transaction_id = Column(Integer, ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True, index=True)
+    alert_id = Column(Integer, ForeignKey("security_alerts.id", ondelete="SET NULL"), nullable=True, index=True)
+    recipient_ref = Column(String(64), nullable=True, index=True)
+    report_version = Column(String(16), nullable=False, default="1.0.0")
+    risk_score = Column(Float, nullable=False, default=0.0)
+    risk_classification = Column(String(48), nullable=False, default="Normal / Review Risk")
+    incident_status = Column(String(48), nullable=False, default="Flagged")
+    report_status = Column(String(32), nullable=False, default="Generated")
+    pdf_object_key = Column(String(255), nullable=False)
+    pdf_sha256 = Column(String(64), nullable=False, index=True)
+    pdf_byte_size = Column(Integer, nullable=False, default=0)
+    manifest_json = Column(Text, nullable=False, default="{}")
+    summary_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+    last_downloaded_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class IncidentReportBlob(Base):
+    """Persistent fallback store for generated PDFs when running on ephemeral container FS without S3/R2."""
+
+    __tablename__ = "incident_report_blobs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    report_id = Column(String(64), unique=True, nullable=False, index=True)
+    data = Column(LargeBinary, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class DirectoryCountry(Base):
     __tablename__ = "directory_countries"
 

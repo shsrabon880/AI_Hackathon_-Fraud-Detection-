@@ -3,12 +3,14 @@ import {
   BellRing,
   CheckCircle2,
   Clock,
+  Download,
   ShieldAlert,
   ShieldCheck,
   X,
   XCircle,
 } from "lucide-react";
 import { api, API_BASE } from "../services/api";
+import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
 import { startFraudAlarm, stopFraudAlarm, unlockAudio } from "../utils/alarmAudio";
 import { classifyRiskCategory, isCriticalRisk } from "../utils/riskClassification";
 
@@ -728,11 +730,26 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
             )}
 
             {activePopup.eventType === "tx_rejected" && (
-              <div className="flex items-center justify-between text-[11px] text-red-200 pt-0.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-red-200 pt-0.5">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-red-400" />
                   <span>Auto-rejected on backend.</span>
                 </span>
+                {(activePopup.transactionId || activePopup.txRef) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      generateAndDownloadIncidentPdf({
+                        transactionId: activePopup.transactionId ?? undefined,
+                        txRef: activePopup.txRef,
+                      }).catch(() => null)
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-white font-semibold inline-flex items-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Incident PDF</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

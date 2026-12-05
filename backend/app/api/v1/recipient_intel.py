@@ -1,3 +1,5 @@
+import hashlib
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
@@ -12,7 +14,15 @@ from app.core.config import get_settings
 from app.core.security import mask_account
 from app.db.database import get_db
 from app.ml.risk_engine import classify_risk
-from app.models.models import Connector, Transaction, User
+from app.models.models import (
+    Connector,
+    Device,
+    RecipientSearchHistory,
+    RiskAssessment,
+    SecurityAlert,
+    Transaction,
+    User,
+)
 
 router = APIRouter(prefix="/recipient-intel", tags=["Recipient Intelligence Center"])
 settings = get_settings()
@@ -713,3 +723,549 @@ async def generate_ai_intelligence_report(
         "source_type": "AI-Generated Analysis (Local Engine — set OPENAI_API_KEY in .env for OpenAI GPT)",
         "disclaimer": "AI-generated analysis based only on authorized masked data — never treated as verified banking proof.",
     }
+
+
+class UnifiedLookupRequest(BaseModel):
+    identifier_type: str = Field(
+        ...,
+        pattern="^(phone|bank_account|mfs_account|transaction_id|recipient_ref)$",
+    )
+    query: str = Field(..., min_length=2, max_length=120)
+    provider_code: Optional[str] = Field(default=None, max_length=64)
+    provider_name: Optional[str] = Field(default=None, max_length=120)
+    demo_mode: bool = True
+
+
+def _recipient_ref_for(seed_text: str) -> str:
+    digest = hashlib.sha256(seed_text.strip().lower().encode("utf-8")).hexdigest()[:10].upper()
+    return f"RCP-{digest}"
+
+
+def _iso_utc(dt: Optional[datetime]) -> Optional[str]:
+    if dt is None:
+        return None
+    aware = dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return aware.astimezone(timezone.utc).isoformat()
+
+
+def _record_search_history(
+    db: Session,
+    *,
+    user_id: int,
+    search_type: str,
+    masked_identifier: str,
+    recipient_ref_id: str,
+    result_status: str,
+    evidence_status: str,
+    risk_score: Optional[float],
+    risk_classification: Optional[str],
+) -> RecipientSearchHistory:
+    row = RecipientSearchHistory(
+        user_id=user_id,
+        search_type=search_type,
+        masked_identifier=masked_identifier[:96],
+        recipient_ref_id=recipient_ref_id[:64],
+        result_status=result_status[:48],
+        evidence_status=evidence_status[:48],
+        risk_score=risk_score,
+        risk_classification=risk_classification,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.post("/lookup")
+def unified_recipient_lookup(
+    payload: UnifiedLookupRequest,
+    user: User = Depends(get_current_user),
+    _=Depends(verify_csrf_if_cookie_auth),
+    db: Session = Depends(get_db),
+):
+    """
+    Authorized multi-identifier recipient intelligence lookup supporting:
+    phone | bank_account | mfs_account | transaction_id | recipient_ref
+    """
+    check_rate_limit(f"unified-lookup:{user.id}", max_requests=40, window_seconds=60)
+    raw_q = payload.query.strip()
+    if len(raw_q) < 2:
+        raise HTTPException(status_code=400, detail="Enter a valid identifier to search.")
+
+    id_type = payload.identifier_type
+    now = _now_utc()
+    tx_query = db.query(Transaction)
+    if user.role != "admin":
+        tx_query = tx_query.filter(Transaction.user_id == user.id)
+    all_authorized_txs = tx_query.order_by(Transaction.tx_timestamp.desc()).all()
+
+    matched_txs: List[Transaction] = []
+    masked_id = mask_account(raw_q)
+    masked_phone: Optional[str] = None
+    masked_account: Optional[str] = None
+    provider_label: Optional[str] = payload.provider_name
+    demo_profile: Optional[Dict[str, Any]] = None
+    demo_bank: Optional[Dict[str, Any]] = None
+    recipient_ref_id = _recipient_ref_for(f"{id_type}:{raw_q}")
+    holder_label: Optional[str] = None
+    is_demo = False
+
+    if id_type in ("phone", "mfs_account"):
+        parsed = _normalize_bd_phone(raw_q)
+        digits = re.sub(r"\D", "", raw_q)
+        if len(digits) < 6:
+            raise HTTPException(status_code=400, detail="Enter at least 6 digits for a valid phone or MFS number.")
+        local = parsed["normalized_local"]
+        last4 = digits[-4:]
+        masked_id = mask_account(local if parsed["is_valid"] else digits)
+        masked_phone = masked_id
+        if id_type == "mfs_account":
+            masked_account = masked_id
+            provider_label = provider_label or (
+                "bKash / Nagad / MFS" if parsed["is_valid"] else "MFS Wallet"
+            )
+        else:
+            provider_label = provider_label or (parsed["operator"] if parsed["is_valid"] else None)
+
+        recipient_ref_id = _recipient_ref_for(f"phone:{local}")
+        demo_profile = CONSENTED_DEMO_PHONES.get(local) if payload.demo_mode else None
+        if demo_profile:
+            is_demo = True
+            holder_label = f"{demo_profile['verified_name']} (DEMO DATA)"
+            provider_label = demo_profile.get("provider") or provider_label
+
+        matched_txs = [
+            t
+            for t in all_authorized_txs
+            if (last4 and last4 in (t.recipient_account_masked or ""))
+            or (
+                demo_profile
+                and demo_profile["verified_name"].lower() in (t.recipient_name or "").lower()
+            )
+        ]
+
+    elif id_type == "bank_account":
+        digits = re.sub(r"\D", "", raw_q)
+        if len(digits) < 4:
+            raise HTTPException(status_code=400, detail="Bank account number must contain at least 4 digits.")
+        masked_id = mask_account(digits)
+        masked_account = masked_id
+        last4 = digits[-4:]
+        recipient_ref_id = _recipient_ref_for(f"bank:{payload.provider_code or 'any'}:{digits}")
+        demo_bank = DEMO_BANK_ACCOUNTS.get(digits) if payload.demo_mode else None
+        if demo_bank:
+            is_demo = True
+            holder_label = f"{demo_bank['account_holder']} (DEMO DATA)"
+            provider_label = provider_label or demo_bank.get("bank_code", "").replace("_", " ").title()
+
+        matched_txs = [
+            t
+            for t in all_authorized_txs
+            if last4 in (t.recipient_account_masked or "")
+            and (
+                not payload.provider_name
+                or payload.provider_name.lower() in (t.dest_institution or t.source_institution or "").lower()
+            )
+        ]
+        if matched_txs and not provider_label:
+            provider_label = matched_txs[0].dest_institution or matched_txs[0].source_institution
+
+    elif id_type == "transaction_id":
+        masked_id = raw_q.upper() if len(raw_q) <= 28 else f"{raw_q[:12]}...{raw_q[-6:]}"
+        matched_txs = [
+            t
+            for t in all_authorized_txs
+            if t.tx_ref.lower() == raw_q.lower()
+            or (raw_q.isdigit() and t.id == int(raw_q))
+        ]
+        if matched_txs:
+            t0 = matched_txs[0]
+            masked_account = t0.recipient_account_masked
+            provider_label = t0.dest_institution or t0.source_institution
+            holder_label = t0.recipient_name
+            recipient_ref_id = _recipient_ref_for(f"tx_target:{t0.recipient_name}:{t0.recipient_account_masked}")
+
+    elif id_type == "recipient_ref":
+        norm_ref = raw_q.upper()
+        masked_id = norm_ref
+        recipient_ref_id = norm_ref
+        hist = (
+            db.query(RecipientSearchHistory)
+            .filter(
+                RecipientSearchHistory.user_id == user.id,
+                RecipientSearchHistory.recipient_ref_id == norm_ref,
+            )
+            .order_by(RecipientSearchHistory.created_at.desc())
+            .first()
+        )
+        matched_txs = [
+            t
+            for t in all_authorized_txs
+            if _recipient_ref_for(f"tx_target:{t.recipient_name}:{t.recipient_account_masked}") == norm_ref
+            or (hist and hist.masked_identifier and hist.masked_identifier[-4:] in (t.recipient_account_masked or ""))
+        ]
+        if matched_txs:
+            t0 = matched_txs[0]
+            masked_account = t0.recipient_account_masked
+            provider_label = t0.dest_institution or t0.source_institution
+            holder_label = t0.recipient_name
+
+    # Gather linked risk assessments, alerts, devices, and incident references strictly from authorized DB records
+    tx_ids = [t.id for t in matched_txs]
+    assessments_by_tx: Dict[int, RiskAssessment] = {}
+    if tx_ids:
+        for ra in db.query(RiskAssessment).filter(RiskAssessment.transaction_id.in_(tx_ids)).all():
+            assessments_by_tx[ra.transaction_id] = ra
+
+    alerts_q = db.query(SecurityAlert)
+    if user.role != "admin":
+        alerts_q = alerts_q.filter(SecurityAlert.user_id == user.id)
+    matched_alerts: List[SecurityAlert] = []
+    if tx_ids:
+        matched_alerts = (
+            alerts_q.filter(SecurityAlert.transaction_id.in_(tx_ids))
+            .order_by(SecurityAlert.created_at.desc())
+            .all()
+        )
+
+    device_ids = sorted({t.device_id for t in matched_txs if t.device_id is not None})
+    devices_by_id: Dict[int, Device] = {}
+    if device_ids:
+        for d in db.query(Device).filter(Device.id.in_(device_ids)).all():
+            devices_by_id[d.id] = d
+
+    associated_devices = []
+    seen_dev_labels = set()
+    for t in matched_txs:
+        dev = devices_by_id.get(t.device_id) if t.device_id else None
+        label = dev.device_name if dev else t.device_label
+        if label and label not in seen_dev_labels:
+            seen_dev_labels.add(label)
+            associated_devices.append(
+                {
+                    "device_label": label,
+                    "os": dev.os if dev else "Recorded on Transaction",
+                    "browser": dev.browser if dev else "Client Session",
+                    "trust_status": dev.trust_status if dev else "recorded",
+                }
+            )
+
+    demo_tx_list = demo_profile.get("demo_transactions", []) if demo_profile else []
+    recorded_count = len(matched_txs) + (len(demo_tx_list) if not matched_txs else 0)
+    suspicious_user_txs = [
+        t
+        for t in matched_txs
+        if t.risk_score >= 31
+        or t.status in ("Auto-Rejected", "Rejected by User", "Flagged", "Pending Auto-Rejection")
+    ]
+    confirmed_fraud_count = sum(
+        1
+        for t in matched_txs
+        if assessments_by_tx.get(t.id) and assessments_by_tx[t.id].human_decision == "Confirmed Fraud"
+    )
+    suspicious_count = len(suspicious_user_txs) + (
+        sum(1 for dt in demo_tx_list if dt.get("risk_score", 0) >= 31) if not matched_txs else 0
+    )
+
+    alerts_count = len(matched_alerts) + (
+        demo_profile["complaints"] if demo_profile else (demo_bank["complaints"] if demo_bank else 0)
+    )
+
+    # Determine honest Risk Score & Evidence Classification
+    has_authorized_records = bool(matched_txs or matched_alerts)
+    has_demo_records = bool(demo_profile or demo_bank)
+
+    if confirmed_fraud_count > 0:
+        evidence_status = "Verified Fraud Incident"
+        result_status = "found_suspicious"
+    elif suspicious_count > 0 or (demo_profile and demo_profile["risk_score"] >= 45) or (demo_bank and demo_bank["risk_score"] >= 45) or matched_alerts:
+        evidence_status = "Suspicious Activity"
+        result_status = "found_suspicious"
+    elif has_authorized_records or has_demo_records:
+        if demo_profile and demo_profile["risk_score"] < 30 and demo_profile["complaints"] == 0:
+            evidence_status = "Unverified Report" if demo_profile["complaints"] > 0 else "No Recorded Information"
+            result_status = "found_verified"
+        elif demo_bank and demo_bank["risk_score"] < 30 and demo_bank["complaints"] == 0:
+            evidence_status = "No Recorded Information"
+            result_status = "found_verified"
+        else:
+            evidence_status = "Unverified Report"
+            result_status = "unverified"
+    else:
+        evidence_status = "No Recorded Information"
+        result_status = "insufficient_info"
+
+    candidate_scores = [t.risk_score for t in matched_txs]
+    if demo_profile:
+        candidate_scores.append(float(demo_profile["risk_score"]))
+    if demo_bank:
+        candidate_scores.append(float(demo_bank["risk_score"]))
+
+    if candidate_scores:
+        risk_score = round(max(candidate_scores), 1)
+    else:
+        risk_score = 0.0
+
+    risk_classification = classify_risk(risk_score)
+    critical_warning = risk_score >= 80.0
+
+    # Activity bounds from actual records
+    timestamps: List[datetime] = []
+    for t in matched_txs:
+        ts = t.tx_timestamp if t.tx_timestamp.tzinfo else t.tx_timestamp.replace(tzinfo=timezone.utc)
+        timestamps.append(ts)
+    if not timestamps and demo_tx_list:
+        for dt in demo_tx_list:
+            timestamps.append(now - timedelta(days=dt["days_ago"], hours=2))
+
+    first_activity_at = _iso_utc(min(timestamps)) if timestamps else None
+    recent_activity_at = _iso_utc(max(timestamps)) if timestamps else None
+
+    related_incidents = [t.tx_ref for t in matched_txs[:10]] + [f"ALERT-{a.id}" for a in matched_alerts[:5]]
+
+    # Build transparent Risk Factors & Explanation
+    risk_factors: List[Dict[str, Any]] = []
+    for t in matched_txs[:5]:
+        ra = assessments_by_tx.get(t.id)
+        if ra:
+            try:
+                feats = json.loads(ra.feature_explanations_json or "[]")
+                for feat in feats[:3]:
+                    risk_factors.append(
+                        {
+                            "factor": feat.get("label") or feat.get("feature") or "Transaction Risk Signal",
+                            "score": float(feat.get("contribution_points") or 0),
+                            "severity": feat.get("severity") or ("high" if t.risk_score >= 80 else "medium"),
+                            "explanation": feat.get("explanation") or ra.agent_rationale,
+                            "tx_ref": t.tx_ref,
+                            "timestamp": _iso_utc(t.tx_timestamp),
+                            "source": "Database Risk Assessment",
+                        }
+                    )
+            except Exception:
+                pass
+    if demo_profile:
+        for ind in demo_profile.get("scam_indicators", []):
+            risk_factors.append(
+                {
+                    "factor": "Demo Watchlist Indicator (DEMO DATA)",
+                    "score": float(demo_profile["risk_score"]),
+                    "severity": "high" if demo_profile["risk_score"] >= 80 else "medium",
+                    "explanation": ind,
+                    "tx_ref": None,
+                    "timestamp": _iso_utc(now),
+                    "source": "DEMO DATA",
+                }
+            )
+    if demo_bank:
+        for ind in demo_bank.get("indicators", []):
+            risk_factors.append(
+                {
+                    "factor": "Account Registry Signal (DEMO DATA)",
+                    "score": float(demo_bank["risk_score"]),
+                    "severity": "high" if demo_bank["risk_score"] >= 80 else "low",
+                    "explanation": ind,
+                    "tx_ref": None,
+                    "timestamp": _iso_utc(now),
+                    "source": "DEMO DATA",
+                }
+            )
+
+    if not risk_factors and (has_authorized_records or has_demo_records):
+        risk_factors.append(
+            {
+                "factor": "Authorized Ledger Baseline Check",
+                "score": risk_score,
+                "severity": "high" if critical_warning else ("medium" if risk_score >= 31 else "low"),
+                "explanation": f"Evaluated {recorded_count} recorded transaction(s) with {suspicious_count} flagged event(s).",
+                "tx_ref": matched_txs[0].tx_ref if matched_txs else None,
+                "timestamp": recent_activity_at or _iso_utc(now),
+                "source": "FraudShield Ledger",
+            }
+        )
+
+    if result_status == "insufficient_info":
+        explanation = (
+            "Insufficient Information: No verified transactions, fraud alerts, or authorized recipient records exist for this identifier in your FraudShield account."
+        )
+        precautions = [
+            "Insufficient history does not imply safety — verify recipient identity through an independent official channel before sending funds.",
+            "Never share banking passwords, MFS PINs, OTPs, or card CVVs.",
+        ]
+    elif critical_warning:
+        explanation = (
+            f"Critical Risk ({risk_score:.0f}%): Recorded indicators show severe anomaly/suspicious signals ({suspicious_count} flagged transaction(s), {alerts_count} recorded alert/report(s)). Automated scoring classifies this target under Critical Risk (80–100%)."
+        )
+        precautions = [
+            "Do NOT transfer funds or release goods without verified in-person or bank-confirmed clearance.",
+            "Preserve records and download a Fraud Incident Report (PDF) if you experienced an unauthorized or deceptive request.",
+            "Report suspected financial fraud directly to your bank/MFS helpline and relevant authorities with original payment receipts.",
+        ]
+    else:
+        explanation = (
+            f"Normal / Review Risk ({risk_score:.0f}%): {recorded_count} recorded transaction(s) and {alerts_count} recorded alert(s) found. Always distinguish automated risk scoring from verified financial crime findings."
+        )
+        precautions = [
+            "Verify recipient name and institution details carefully before confirming any transfer.",
+            "Review supporting transaction timestamps and retain your transaction reference.",
+        ]
+
+    supporting_transactions = [
+        {
+            "transaction_id": t.id,
+            "tx_ref": t.tx_ref,
+            "timestamp": _iso_utc(t.tx_timestamp),
+            "amount": t.amount,
+            "currency": t.currency,
+            "tx_type": t.tx_type,
+            "provider": t.dest_institution or t.source_institution,
+            "recipient_masked": t.recipient_account_masked,
+            "recipient_name": t.recipient_name,
+            "status": t.status,
+            "risk_score": t.risk_score,
+            "risk_classification": classify_risk(t.risk_score),
+            "human_decision": assessments_by_tx[t.id].human_decision if t.id in assessments_by_tx else None,
+            "data_origin": "DEMO DATA" if t.is_demo_data else "USER_AUTHORIZED_LEDGER",
+        }
+        for t in matched_txs[:25]
+    ]
+
+    supporting_alerts = [
+        {
+            "alert_id": a.id,
+            "severity": a.severity,
+            "title": a.title,
+            "description": a.description,
+            "status": a.status,
+            "transaction_id": a.transaction_id,
+            "created_at": _iso_utc(a.created_at),
+        }
+        for a in matched_alerts[:15]
+    ]
+
+    # Eligibility for Fraud Incident PDF generation (requires real authorized records in user's DB)
+    primary_tx = suspicious_user_txs[0] if suspicious_user_txs else (matched_txs[0] if matched_txs else None)
+    primary_alert = matched_alerts[0] if matched_alerts else None
+    pdf_eligible = bool(primary_tx or primary_alert)
+    pdf_reason = (
+        "Authorized incident evidence available for PDF report generation."
+        if pdf_eligible
+        else "Insufficient database incident records for this recipient to generate a Fraud Incident PDF."
+    )
+
+    _record_search_history(
+        db,
+        user_id=user.id,
+        search_type=id_type,
+        masked_identifier=masked_id,
+        recipient_ref_id=recipient_ref_id,
+        result_status=result_status,
+        evidence_status=evidence_status,
+        risk_score=risk_score if (has_authorized_records or has_demo_records) else None,
+        risk_classification=risk_classification if (has_authorized_records or has_demo_records) else None,
+    )
+
+    write_audit_log(
+        db,
+        user_id=user.id,
+        actor_email=user.email,
+        action="RECIPIENT_UNIFIED_LOOKUP",
+        resource_type=f"recipient:{id_type}",
+        resource_id=masked_id,
+        details={"recipient_ref_id": recipient_ref_id, "result_status": result_status, "risk_score": risk_score},
+    )
+
+    return {
+        "search_type": id_type,
+        "masked_identifier": masked_id,
+        "recipient_ref_id": recipient_ref_id,
+        "result_status": result_status,
+        "insufficient_information": result_status == "insufficient_info",
+        "is_demo_data": is_demo and not matched_txs,
+        "profile": {
+            "recipient_ref_id": recipient_ref_id,
+            "masked_phone": masked_phone or "Not Available",
+            "masked_account": masked_account or "Not Available",
+            "financial_provider": provider_label or "Insufficient Information",
+            "account_holder_label": holder_label or ("Insufficient Information" if not has_authorized_records else matched_txs[0].recipient_name),
+            "recorded_transactions_count": recorded_count,
+            "suspicious_transactions_count": suspicious_count,
+            "previous_alerts_count": alerts_count,
+            "first_activity_at": first_activity_at,
+            "recent_activity_at": recent_activity_at,
+            "associated_devices": associated_devices,
+            "related_incident_refs": related_incidents,
+        },
+        "risk_analysis": {
+            "risk_score": risk_score,
+            "risk_classification": risk_classification,
+            "critical_warning": critical_warning,
+            "evidence_status": evidence_status,
+            "explanation": explanation,
+            "risk_factors": risk_factors,
+            "recommended_precautions": precautions,
+        },
+        "supporting_transactions": supporting_transactions,
+        "supporting_alerts": supporting_alerts,
+        "pdf_report_eligibility": {
+            "eligible": pdf_eligible,
+            "reason": pdf_reason,
+            "primary_transaction_id": primary_tx.id if primary_tx else None,
+            "primary_tx_ref": primary_tx.tx_ref if primary_tx else None,
+            "primary_alert_id": primary_alert.id if primary_alert else None,
+        },
+    }
+
+
+@router.get("/history")
+def list_recipient_search_history(
+    limit: int = Query(default=30, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(RecipientSearchHistory)
+        .filter(RecipientSearchHistory.user_id == user.id)
+        .order_by(RecipientSearchHistory.created_at.desc(), RecipientSearchHistory.id.desc())
+        .limit(limit)
+        .all()
+    )
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "search_type": r.search_type,
+                "masked_identifier": r.masked_identifier,
+                "recipient_ref_id": r.recipient_ref_id,
+                "result_status": r.result_status,
+                "evidence_status": r.evidence_status,
+                "risk_score": r.risk_score,
+                "risk_classification": r.risk_classification,
+                "created_at": _iso_utc(r.created_at),
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.delete("/history")
+def clear_recipient_search_history(
+    user: User = Depends(get_current_user),
+    _=Depends(verify_csrf_if_cookie_auth),
+    db: Session = Depends(get_db),
+):
+    deleted = (
+        db.query(RecipientSearchHistory)
+        .filter(RecipientSearchHistory.user_id == user.id)
+        .delete()
+    )
+    db.commit()
+    write_audit_log(
+        db,
+        user_id=user.id,
+        actor_email=user.email,
+        action="RECIPIENT_SEARCH_HISTORY_CLEARED",
+        resource_type="recipient_search_history",
+        details={"deleted_count": deleted},
+    )
+    return {"deleted_count": deleted, "message": "Recipient search history cleared."}

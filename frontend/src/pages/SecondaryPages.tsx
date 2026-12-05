@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, BarChart3, FileText, ShieldAlert } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, Download, FileText, ShieldAlert } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -18,10 +18,26 @@ import { GraphNetworkView } from "../components/GraphNetworkView";
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
+import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
 
 /* ---------- 1. Fraud Investigation Center ---------- */
 export const InvestigationPage: React.FC = () => {
   const [flagged, setFlagged] = useState<any[]>([]);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [pdfMsg, setPdfMsg] = useState<string | null>(null);
+
+  const handleDownloadPdf = async (txId: number) => {
+    setDownloadingId(txId);
+    setPdfMsg(null);
+    try {
+      const rpt = await generateAndDownloadIncidentPdf({ transactionId: txId });
+      setPdfMsg(`Downloaded ${rpt.report_id} (SHA-256: ${rpt.pdf_sha256.slice(0, 12)}...).`);
+    } catch (err: any) {
+      setPdfMsg(err.message || "Unable to generate PDF.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const load = async () => {
     const res = await api.request<{ items: any[] }>("/api/v1/transactions?range=all");
@@ -46,6 +62,12 @@ export const InvestigationPage: React.FC = () => {
         <ShieldAlert className="w-6 h-6 text-red-400" />
         <span>Fraud Investigation</span>
       </h1>
+
+      {pdfMsg && (
+        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+          {pdfMsg}
+        </div>
+      )}
 
       <div className="space-y-3 fs-focus-group">
         {flagged.map((tx) => (
@@ -103,6 +125,16 @@ export const InvestigationPage: React.FC = () => {
               >
                 Escalate
               </button>
+              <button
+                type="button"
+                disabled={downloadingId === tx.id}
+                onClick={() => handleDownloadPdf(tx.id)}
+                data-testid={`investigation-pdf-${tx.id}`}
+                className="px-3 py-1.5 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-xs font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{downloadingId === tx.id ? "Generating..." : "Download Fraud Incident Report (PDF)"}</span>
+              </button>
             </div>
           </div>
         ))}
@@ -122,6 +154,21 @@ export const GraphNetworkPage: React.FC = () => <GraphNetworkView />;
 /* ---------- 3. Security Alerts ---------- */
 export const AlertsPage: React.FC = () => {
   const [alerts, setAlerts] = useState<any[]>([]);
+  const [downloadingAlertId, setDownloadingAlertId] = useState<number | null>(null);
+  const [alertPdfMsg, setAlertPdfMsg] = useState<string | null>(null);
+
+  const handleAlertPdf = async (alertId: number) => {
+    setDownloadingAlertId(alertId);
+    setAlertPdfMsg(null);
+    try {
+      const rpt = await generateAndDownloadIncidentPdf({ alertId });
+      setAlertPdfMsg(`Downloaded ${rpt.report_id} (SHA-256: ${rpt.pdf_sha256.slice(0, 12)}...).`);
+    } catch (err: any) {
+      setAlertPdfMsg(err.message || "Unable to generate alert PDF.");
+    } finally {
+      setDownloadingAlertId(null);
+    }
+  };
 
   const load = async () => {
     const res = await api.request<{ items: any[] }>("/api/v1/intelligence/alerts");
@@ -146,6 +193,12 @@ export const AlertsPage: React.FC = () => {
         <AlertTriangle className="w-6 h-6 text-amber-400" />
         <span>Security Alerts</span>
       </h1>
+
+      {alertPdfMsg && (
+        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+          {alertPdfMsg}
+        </div>
+      )}
 
       <div className="space-y-3 fs-focus-group">
         {alerts.map((a) => (
@@ -180,6 +233,16 @@ export const AlertsPage: React.FC = () => {
                   Resolve
                 </button>
               )}
+              <button
+                type="button"
+                disabled={downloadingAlertId === a.id}
+                onClick={() => handleAlertPdf(a.id)}
+                data-testid={`alert-pdf-${a.id}`}
+                className="px-3 py-1 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-white font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{downloadingAlertId === a.id ? "Generating..." : "Download Fraud Incident Report (PDF)"}</span>
+              </button>
             </div>
           </div>
         ))}

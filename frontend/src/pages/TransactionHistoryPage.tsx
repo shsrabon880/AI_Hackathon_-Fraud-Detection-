@@ -23,6 +23,7 @@ import {
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
+import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
 
 interface TxItem {
   id: number;
@@ -97,6 +98,21 @@ export const TransactionHistoryPage: React.FC = () => {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadInst, setUploadInst] = useState("bKash");
   const [notice, setNotice] = useState<string | null>(null);
+  const [downloadingPdfId, setDownloadingPdfId] = useState<number | null>(null);
+
+  const handleDownloadTxPdf = async (txId: number) => {
+    setDownloadingPdfId(txId);
+    try {
+      const rpt = await generateAndDownloadIncidentPdf({ transactionId: txId });
+      setNotice(
+        `Fraud Incident PDF (${rpt.report_id}) downloaded · SHA-256: ${rpt.pdf_sha256.slice(0, 14)}...`
+      );
+    } catch (err: any) {
+      setNotice(err.message || "Unable to generate Fraud Incident PDF.");
+    } finally {
+      setDownloadingPdfId(null);
+    }
+  };
 
   const [newTx, setNewTx] = useState({
     amount: "25000",
@@ -576,6 +592,23 @@ export const TransactionHistoryPage: React.FC = () => {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#1d2842]">
+                  <button
+                    type="button"
+                    disabled={downloadingPdfId === detail.id}
+                    onClick={() => handleDownloadTxPdf(detail.id)}
+                    data-testid="tx-detail-download-pdf-btn"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#5b3ec4] to-[#e11d48] hover:brightness-110 disabled:opacity-50 text-xs font-semibold text-white inline-flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>
+                      {downloadingPdfId === detail.id
+                        ? "Generating Fraud Incident PDF..."
+                        : "Download Fraud Incident Report (PDF)"}
+                    </span>
+                  </button>
                 </div>
               </>
             )}

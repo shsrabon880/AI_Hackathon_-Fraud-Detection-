@@ -6,17 +6,22 @@ import {
   Clock,
   Download,
   FileSearch,
+  History,
   Landmark,
+  Loader2,
   Phone,
   Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   User,
+  X,
   XCircle,
 } from "lucide-react";
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { api } from "../services/api";
+import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
 import { GoogleGeoMap } from "./GoogleGeoMap";
 import { InstitutionLogo } from "./InstitutionLogo";
 import { RiskGauge } from "./RiskGauge";
@@ -94,6 +99,107 @@ export const RecipientLookupSection: React.FC = () => {
   } | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Unified Multi-Identifier Recipient Lookup & Search History
+  const [unifiedType, setUnifiedType] = useState<
+    "phone" | "bank_account" | "mfs_account" | "transaction_id" | "recipient_ref"
+  >("phone");
+  const [unifiedQuery, setUnifiedQuery] = useState("");
+  const [unifiedProvider, setUnifiedProvider] = useState("");
+  const [unifiedLoading, setUnifiedLoading] = useState(false);
+  const [unifiedResult, setUnifiedResult] = useState<any | null>(null);
+  const [searchHistory, setSearchHistory] = useState<any[]>([]);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
+  const loadSearchHistory = async () => {
+    try {
+      const res = await api.request<{ items: any[] }>("/api/v1/recipient-intel/history?limit=15");
+      setSearchHistory(res.items || []);
+    } catch {
+      // ignore initial history load failures
+    }
+  };
+
+  useEffect(() => {
+    loadSearchHistory();
+  }, []);
+
+  const runUnifiedLookup = async (
+    typeVal = unifiedType,
+    queryVal = unifiedQuery,
+    providerVal = unifiedProvider
+  ) => {
+    const cleaned = queryVal.trim();
+    if (cleaned.length < 2) {
+      setError("Enter a valid Phone, Account Number, Transaction ID, or Recipient Reference ID.");
+      return;
+    }
+    setError(null);
+    setPdfNotice(null);
+    setUnifiedLoading(true);
+    try {
+      const res = await api.request<any>("/api/v1/recipient-intel/lookup", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier_type: typeVal,
+          query: cleaned,
+          provider_name: providerVal.trim() || null,
+          demo_mode: demoMode,
+        }),
+      });
+      setUnifiedResult(res);
+      await loadSearchHistory();
+    } catch (err: any) {
+      setError(err.message || "Recipient lookup failed.");
+    } finally {
+      setUnifiedLoading(false);
+    }
+  };
+
+  const handleClearUnified = () => {
+    setUnifiedQuery("");
+    setUnifiedProvider("");
+    setUnifiedResult(null);
+    setError(null);
+    setPdfNotice(null);
+  };
+
+  const handleClearSearchHistory = async () => {
+    try {
+      await api.request("/api/v1/recipient-intel/history", { method: "DELETE" });
+      setSearchHistory([]);
+      setPdfNotice("Search history cleared.");
+    } catch (err: any) {
+      setError(err.message || "Unable to clear search history.");
+    }
+  };
+
+  const handleDownloadRecipientPdf = async () => {
+    const elig = unifiedResult?.pdf_report_eligibility;
+    if (!elig?.eligible) {
+      setError(elig?.reason || "Insufficient authorized database evidence to generate a PDF report.");
+      return;
+    }
+    setError(null);
+    setPdfNotice(null);
+    setPdfDownloading(true);
+    try {
+      const report = await generateAndDownloadIncidentPdf({
+        transactionId: elig.primary_transaction_id ?? undefined,
+        txRef: elig.primary_tx_ref ?? undefined,
+        alertId: elig.primary_alert_id ?? undefined,
+        recipientQuery: unifiedResult.recipient_ref_id,
+      });
+      setPdfNotice(
+        `Fraud Incident PDF (${report.report_id}) downloaded · SHA-256: ${report.pdf_sha256.slice(0, 14)}...`
+      );
+    } catch (err: any) {
+      setError(err.message || "Unable to generate Fraud Incident PDF.");
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
 
   const lookupPhone = async (phoneVal: string, useDemo = demoMode, triggerAlert = false) => {
     const cleaned = phoneVal.trim();
@@ -265,7 +371,9 @@ export const RecipientLookupSection: React.FC = () => {
               onChange={(e) => {
                 const next = e.target.checked;
                 setDemoMode(next);
-                if (activeTab === "phone") lookupPhone(phoneInput, next);
+                if (activeTab === "phone" && phoneInput.trim().length >= 6) {
+                  lookupPhone(phoneInput, next);
+                }
               }}
             />
             <span>Demo Mode</span>
@@ -276,9 +384,327 @@ export const RecipientLookupSection: React.FC = () => {
             className="px-3 py-2 rounded-lg bg-[#141c30] hover:bg-[#1c2742] border border-[#243252] text-xs font-medium text-slate-200 flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5 text-blue-400" />
-            <span>Export Report</span>
+            <span>Export JSON</span>
           </button>
         </div>
+      </div>
+
+      {pdfNotice && (
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-xs text-emerald-300 flex items-center justify-between gap-2">
+          <span>{pdfNotice}</span>
+          <button type="button" onClick={() => setPdfNotice(null)}>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Unified Multi-Identifier Recipient Lookup Search Panel */}
+      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#a78bfa]" />
+              <span>Unified Recipient Intelligence Lookup</span>
+            </h2>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Search by Phone, Bank Account, MFS Account, Transaction ID, or Recipient Reference ID before trusting a recipient.
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            runUnifiedLookup();
+          }}
+          className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs"
+        >
+          <select
+            value={unifiedType}
+            onChange={(e) => setUnifiedType(e.target.value as any)}
+            aria-label="Identifier type"
+            data-testid="recipient-identifier-type"
+            className="md:col-span-3 px-3 py-2 rounded-lg bg-[#080d1a] border border-[#1d2842] text-slate-200 font-medium"
+          >
+            <option value="phone">Recipient Phone Number</option>
+            <option value="bank_account">Bank Account Number</option>
+            <option value="mfs_account">MFS Account Number</option>
+            <option value="transaction_id">Transaction ID</option>
+            <option value="recipient_ref">Recipient Reference ID</option>
+          </select>
+
+          {(unifiedType === "bank_account" || unifiedType === "mfs_account") && (
+            <input
+              type="text"
+              value={unifiedProvider}
+              onChange={(e) => setUnifiedProvider(e.target.value)}
+              placeholder={unifiedType === "mfs_account" ? "Provider (bKash, Nagad...)" : "Bank Name (Optional)"}
+              className="md:col-span-2 px-3 py-2 rounded-lg bg-[#080d1a] border border-[#1d2842] text-white"
+            />
+          )}
+
+          <div
+            className={`relative ${
+              unifiedType === "bank_account" || unifiedType === "mfs_account"
+                ? "md:col-span-4"
+                : "md:col-span-6"
+            }`}
+          >
+            <Search className="w-4 h-4 text-slate-500 absolute start-3 top-2.5" />
+            <input
+              type="text"
+              value={unifiedQuery}
+              onChange={(e) => setUnifiedQuery(e.target.value)}
+              data-testid="recipient-unified-input"
+              placeholder={
+                unifiedType === "phone"
+                  ? "Enter phone (e.g. 01999884433 or 01782670589)"
+                  : unifiedType === "bank_account"
+                  ? "Enter bank account number (e.g. 100234567890)"
+                  : unifiedType === "mfs_account"
+                  ? "Enter MFS wallet number"
+                  : unifiedType === "transaction_id"
+                  ? "Enter Transaction Reference (e.g. TX-...)"
+                  : "Enter Recipient Ref ID (e.g. RCP-...)"
+              }
+              className="w-full ps-9 pe-3 py-2 rounded-lg bg-[#080d1a] border border-[#1d2842] text-white font-mono focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
+          <div className="md:col-span-3 flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={unifiedLoading}
+              data-testid="recipient-unified-search-btn"
+              className="flex-1 px-3.5 py-2 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-white font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+            >
+              {unifiedLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+              <span>{unifiedLoading ? "Searching..." : "Search"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClearUnified}
+              data-testid="recipient-unified-clear-btn"
+              className="px-3 py-2 rounded-lg bg-[#141c30] hover:bg-[#1c2742] border border-[#243252] text-slate-200 font-medium"
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+
+        {/* Unified Recipient Intelligence Profile & Analysis Result */}
+        {unifiedResult && (
+          <div className="space-y-4 pt-3 border-t border-[#182238]" data-testid="unified-lookup-result">
+            {unifiedResult.risk_analysis?.critical_warning && (
+              <div className="p-3.5 rounded-xl bg-red-500/12 border border-red-500/45 text-xs text-red-300 flex items-start gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold text-sm">
+                    CRITICAL RISK WARNING ({Math.round(unifiedResult.risk_analysis.risk_score)}% — Critical Risk 80–100%)
+                  </div>
+                  <p className="mt-0.5 leading-relaxed">
+                    High-risk fraud signals or alerts were detected in authorized records. Verify identity independently before sending funds.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Recipient Intelligence Profile */}
+              <div className="lg:col-span-7 bg-[#080c17] border border-[#1d2842] rounded-xl p-4 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#182238] pb-2.5">
+                  <div>
+                    <div className="font-mono text-purple-300 font-bold">
+                      {unifiedResult.recipient_ref_id}
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {unifiedResult.profile?.account_holder_label || "Insufficient Information"}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                      unifiedResult.risk_analysis?.evidence_status === "Verified Fraud Incident"
+                        ? "bg-red-500/15 border-red-500/40 text-red-300"
+                        : unifiedResult.risk_analysis?.evidence_status === "Suspicious Activity"
+                        ? "bg-orange-500/15 border-orange-500/40 text-orange-300"
+                        : unifiedResult.risk_analysis?.evidence_status === "Unverified Report"
+                        ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                        : "bg-slate-800 border-slate-700 text-slate-300"
+                    }`}
+                  >
+                    {unifiedResult.risk_analysis?.evidence_status || "No Recorded Information"}
+                  </span>
+                </div>
+
+                {unifiedResult.insufficient_information ? (
+                  <div className="p-4 rounded-lg bg-[#0d1322] border border-[#1d2842] text-slate-300 space-y-1.5">
+                    <div className="font-bold text-white">Insufficient Information</div>
+                    <p>{unifiedResult.risk_analysis?.explanation}</p>
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Masked Phone</span>
+                    <span className="font-mono text-white font-semibold">
+                      {unifiedResult.profile?.masked_phone}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Masked Account</span>
+                    <span className="font-mono text-white font-semibold">
+                      {unifiedResult.profile?.masked_account}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Provider</span>
+                    <span className="text-white font-semibold truncate block">
+                      {unifiedResult.profile?.financial_provider}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Recorded Tx</span>
+                    <span className="text-white font-bold">
+                      {unifiedResult.profile?.recorded_transactions_count ?? 0}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Suspicious Tx</span>
+                    <span className="text-red-400 font-bold">
+                      {unifiedResult.profile?.suspicious_transactions_count ?? 0}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#0d1322] border border-[#1a243d]">
+                    <span className="text-slate-400 text-[10.5px] block">Previous Alerts</span>
+                    <span className="text-amber-300 font-bold">
+                      {unifiedResult.profile?.previous_alerts_count ?? 0}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+                  <span>
+                    First Activity:{" "}
+                    <strong className="text-slate-200">
+                      {unifiedResult.profile?.first_activity_at
+                        ? new Date(unifiedResult.profile.first_activity_at).toLocaleString()
+                        : "Insufficient Information"}
+                    </strong>
+                  </span>
+                  <span>
+                    Recent Activity:{" "}
+                    <strong className="text-slate-200">
+                      {unifiedResult.profile?.recent_activity_at
+                        ? new Date(unifiedResult.profile.recent_activity_at).toLocaleString()
+                        : "Insufficient Information"}
+                    </strong>
+                  </span>
+                </div>
+
+                {unifiedResult.profile?.associated_devices?.length > 0 && (
+                  <div className="text-[11px] text-slate-300">
+                    <span className="text-slate-400">Recorded Devices: </span>
+                    {unifiedResult.profile.associated_devices
+                      .map((d: any) => `${d.device_label} (${d.os})`)
+                      .join(", ")}
+                  </div>
+                )}
+
+                {unifiedResult.profile?.related_incident_refs?.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                    <span className="text-slate-400">Related Incidents:</span>
+                    {unifiedResult.profile.related_incident_refs.map((ref: string) => (
+                      <span
+                        key={ref}
+                        className="px-2 py-0.5 rounded bg-[#141c30] border border-[#243252] font-mono text-blue-300"
+                      >
+                        {ref}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Risk Score, Factors, Precautions & PDF Download */}
+              <div className="lg:col-span-5 bg-[#080c17] border border-[#1d2842] rounded-xl p-4 flex flex-col justify-between gap-3 text-xs">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-white uppercase tracking-wider text-[11px]">
+                      Recipient Risk Analysis
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] border ${
+                        unifiedResult.risk_analysis?.critical_warning
+                          ? "bg-red-500/15 border-red-500/40 text-red-400"
+                          : "bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
+                      }`}
+                    >
+                      {Math.round(unifiedResult.risk_analysis?.risk_score || 0)}% ·{" "}
+                      {unifiedResult.risk_analysis?.risk_classification}
+                    </span>
+                  </div>
+
+                  <p className="text-slate-300 leading-relaxed">
+                    {unifiedResult.risk_analysis?.explanation}
+                  </p>
+
+                  {unifiedResult.risk_analysis?.risk_factors?.length > 0 && (
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {unifiedResult.risk_analysis.risk_factors.map((rf: any, i: number) => (
+                        <div
+                          key={i}
+                          className="p-2 rounded-lg bg-[#0d1322] border border-[#1a243d] text-[11px]"
+                        >
+                          <div className="font-semibold text-white flex justify-between gap-2">
+                            <span>{rf.factor}</span>
+                            <span className="text-purple-300 font-mono">{rf.source}</span>
+                          </div>
+                          <div className="text-slate-400 mt-0.5">{rf.explanation}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {unifiedResult.risk_analysis?.recommended_precautions?.length > 0 && (
+                    <ul className="list-disc ps-4 space-y-0.5 text-[11px] text-slate-300">
+                      {unifiedResult.risk_analysis.recommended_precautions.map(
+                        (p: string, idx: number) => (
+                          <li key={idx}>{p}</li>
+                        )
+                      )}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-[#182238] space-y-1.5">
+                  <button
+                    type="button"
+                    disabled={!unifiedResult.pdf_report_eligibility?.eligible || pdfDownloading}
+                    onClick={handleDownloadRecipientPdf}
+                    data-testid="recipient-download-pdf-btn"
+                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#5b3ec4] to-[#e11d48] hover:brightness-110 disabled:opacity-45 text-white font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    {pdfDownloading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    <span>
+                      {pdfDownloading
+                        ? "Generating Evidence PDF..."
+                        : "Download Fraud Incident Report (PDF)"}
+                    </span>
+                  </button>
+                  {!unifiedResult.pdf_report_eligibility?.eligible && (
+                    <p className="text-[10.5px] text-slate-400 text-center">
+                      {unifiedResult.pdf_report_eligibility?.reason}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mode Tabs + Judge Scenarios */}
@@ -865,6 +1291,79 @@ export const RecipientLookupSection: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Recipient Search History Panel */}
+      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-4 sm:p-5 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <History className="w-4 h-4 text-purple-400" />
+            <span>Recipient Search History ({searchHistory.length})</span>
+          </div>
+          {searchHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearSearchHistory}
+              className="px-2.5 py-1 rounded-lg bg-red-500/12 hover:bg-red-500/22 border border-red-500/30 text-red-300 text-[11px] font-semibold inline-flex items-center gap-1"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Clear History</span>
+            </button>
+          )}
+        </div>
+
+        {searchHistory.length === 0 ? (
+          <div className="p-4 text-center text-slate-400 bg-[#080c17] rounded-lg border border-[#1a243d]">
+            No recipient searches recorded yet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-[#1a243d]">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#080c17] border-b border-[#1d2842] text-slate-400">
+                <tr>
+                  <th className="px-3 py-2.5">Date &amp; Time</th>
+                  <th className="px-3 py-2.5">Search Type</th>
+                  <th className="px-3 py-2.5">Masked Identifier</th>
+                  <th className="px-3 py-2.5">Result Status</th>
+                  <th className="px-3 py-2.5">Risk Classification</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#161f33]">
+                {searchHistory.map((h) => (
+                  <tr key={h.id} className="hover:bg-[#131b30]">
+                    <td className="px-3 py-2.5 text-slate-400">
+                      {h.created_at ? new Date(h.created_at).toLocaleString() : "—"}
+                    </td>
+                    <td className="px-3 py-2.5 font-mono text-purple-300">{h.search_type}</td>
+                    <td className="px-3 py-2.5 font-mono text-white">
+                      {h.masked_identifier}{" "}
+                      {h.recipient_ref_id ? (
+                        <span className="text-[10.5px] text-slate-400">({h.recipient_ref_id})</span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-200">{h.evidence_status}</td>
+                    <td className="px-3 py-2.5">
+                      {h.risk_classification ? (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10.5px] font-semibold ${
+                            (h.risk_score ?? 0) >= 80
+                              ? "bg-red-500/15 text-red-400"
+                              : "bg-indigo-500/15 text-indigo-300"
+                          }`}
+                        >
+                          {h.risk_score != null ? `${Math.round(h.risk_score)}% · ` : ""}
+                          {h.risk_classification}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Insufficient Info</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

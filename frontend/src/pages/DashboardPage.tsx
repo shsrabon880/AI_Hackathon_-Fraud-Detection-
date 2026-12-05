@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Crosshair,
+  Download,
   Globe,
   Info,
   MailWarning,
@@ -257,6 +258,13 @@ export const DashboardPage: React.FC = () => {
             <Volume2 className="w-3.5 h-3.5 text-purple-300" />
             <span>Test Audio</span>
           </button>
+          <Link
+            to="/reports"
+            className="fs-focus-nav px-3 py-1.5 rounded-lg bg-[#4c3599] hover:bg-[#5e42bd] text-xs font-semibold text-white inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Fraud Incident Reports (PDF)</span>
+          </Link>
         </div>
       </div>
 

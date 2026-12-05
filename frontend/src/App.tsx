@@ -43,6 +43,9 @@ const SystemUsersPage = lazy(() =>
 const TransactionHistoryPage = lazy(() =>
   import("./pages/TransactionHistoryPage").then((m) => ({ default: m.TransactionHistoryPage }))
 );
+const IncidentReportsPage = lazy(() =>
+  import("./pages/IncidentReportsPage").then((m) => ({ default: m.IncidentReportsPage }))
+);
 const ProfilePage = lazy(() =>
   import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage }))
 );
@@ -188,6 +191,7 @@ const ProtectedShell: React.FC = () => {
                 <Route path="/alerts" element={<AlertsPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/reports" element={<IncidentReportsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

@@ -20,6 +20,7 @@ from app.api.v1 import (
     notifications,
     policies,
     recipient_intel,
+    reports,
     services,
     sessions,
     storage,
@@ -162,6 +163,7 @@ app.include_router(policies.router, prefix=API_PREFIX)
 app.include_router(sessions.router, prefix=API_PREFIX)
 app.include_router(intelligence.router, prefix=API_PREFIX)
 app.include_router(recipient_intel.router, prefix=API_PREFIX)
+app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(consents.router, prefix=API_PREFIX)
 app.include_router(storage.router, prefix=API_PREFIX)
