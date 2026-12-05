@@ -17,6 +17,8 @@ export interface AuthUser {
   agreement_required?: boolean;
   agreement_version?: string;
   policy_version?: string;
+  avatar_url?: string | null;
+  avatar_updated_at?: string | null;
   created_at: string;
   last_login_at: string | null;
 }
@@ -64,6 +66,7 @@ interface AuthContextValue {
   ) => Promise<{ message: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  updateUserLocal: (nextUser: AuthUser) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -74,6 +77,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [justLoggedIn, setJustLoggedIn] = useState<boolean>(false);
 
   const clearJustLoggedIn = () => setJustLoggedIn(false);
+
+  const updateUserLocal = (nextUser: AuthUser) => {
+    setUser(nextUser);
+  };
 
   const refreshUser = async () => {
     try {
@@ -209,6 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPassword,
         logout,
         refreshUser,
+        updateUserLocal,
       }}
     >
       {children}

@@ -173,6 +173,68 @@ def read_object_artifact_bytes(artifact: ObjectArtifact) -> Optional[bytes]:
     return None
 
 
+def put_raw_object(object_key: str, content: bytes, content_type: str) -> tuple[str, str]:
+    """Write bytes to S3/R2 when configured, else local persistent object vault."""
+    settings = get_settings()
+    backend_used = "local_object_store"
+    bucket_name = settings.S3_BUCKET or "finsphere-local-vault"
+
+    if _s3_configured():
+        url, headers = _build_s3_signed_request("PUT", object_key, content, content_type)
+        try:
+            with httpx.Client(timeout=8.0) as client:
+                resp = client.put(url, headers=headers, content=content)
+                if resp.is_success:
+                    backend_used = "s3_r2"
+        except Exception:
+            backend_used = "local_object_store"
+
+    if backend_used == "local_object_store":
+        path = _local_object_path(object_key)
+        path.write_bytes(content)
+
+    return backend_used, bucket_name
+
+
+def get_raw_object(object_key: str, storage_backend: str = "local_object_store") -> Optional[bytes]:
+    """Fetch raw bytes from S3/R2 or local object vault."""
+    if storage_backend == "s3_r2" and _s3_configured():
+        url, headers = _build_s3_signed_request("GET", object_key, b"", "")
+        try:
+            with httpx.Client(timeout=6.0) as client:
+                resp = client.get(url, headers=headers)
+                if resp.is_success:
+                    return resp.content
+        except Exception:
+            pass
+
+    try:
+        path = _local_object_path(object_key)
+        if path.exists():
+            return path.read_bytes()
+    except ValueError:
+        return None
+    return None
+
+
+def delete_raw_object(object_key: str, storage_backend: Optional[str] = None) -> None:
+    """Safely delete an object from S3/R2 and/or local object vault (ignoring missing files)."""
+    if (storage_backend == "s3_r2" or storage_backend is None) and _s3_configured():
+        url, headers = _build_s3_signed_request("DELETE", object_key, b"", "")
+        try:
+            with httpx.Client(timeout=6.0) as client:
+                client.delete(url, headers=headers)
+        except Exception:
+            pass
+
+    try:
+        path = _local_object_path(object_key)
+        if path.exists() and path.is_file():
+            path.unlink()
+    except Exception:
+        pass
+
+
 def get_object_storage_status(db: Optional[Session] = None) -> Dict[str, Any]:
     """Report Object Storage backend & persisted artifact metrics."""
     settings = get_settings()

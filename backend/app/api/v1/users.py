@@ -5,6 +5,7 @@ from app.api.deps import get_current_user, require_roles, verify_csrf_if_cookie_
 from app.db.database import get_db
 from app.models.models import Connector, SecurityAlert, User
 from app.schemas.schemas import UserRoleStatusUpdate
+from app.services.avatar_service import build_avatar_url
 
 router = APIRouter(prefix="/users", tags=["System Users"])
 
@@ -32,6 +33,7 @@ def _serialize(db: Session, u: User) -> dict:
         "security_status": "Protected (MFA Active)" if u.mfa_enabled else ("Attention Needed" if open_alerts > 0 else "Standard Protection"),
         "open_alerts_count": open_alerts,
         "permissions": ["read:own_data", "manage:own_connectors", "upload:statements"] + (["admin:manage_users", "analyst:review_flags"] if u.role == "admin" else []),
+        "avatar_url": build_avatar_url(u),
         "created_at": u.created_at,
         "last_login_at": u.last_login_at,
     }

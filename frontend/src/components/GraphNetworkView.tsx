@@ -15,6 +15,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useRiskDecision } from "../context/RiskDecisionContext";
+import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
 
 interface GraphNode {
@@ -59,6 +60,7 @@ const TYPE_META: Record<string, { title: string; color: string; bg: string; icon
 
 export const GraphNetworkView: React.FC = () => {
   const { lastUpdateTick } = useRiskDecision();
+  const { isDark } = useTheme();
   const [graph, setGraph] = useState<GraphResponse | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
@@ -273,7 +275,7 @@ export const GraphNetworkView: React.FC = () => {
               <defs>
                 {/* Subtle cybersecurity dot grid */}
                 <pattern id="graphGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1" fill="#1e293b" opacity="0.55" />
+                  <circle cx="2" cy="2" r="1" fill={isDark ? "#1e293b" : "#cbd5e1"} opacity="0.65" />
                 </pattern>
                 <marker
                   id="arrowMuted"
@@ -284,7 +286,7 @@ export const GraphNetworkView: React.FC = () => {
                   markerHeight="5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill={isDark ? "#475569" : "#94a3b8"} />
                 </marker>
                 <marker
                   id="arrowActive"
@@ -295,7 +297,7 @@ export const GraphNetworkView: React.FC = () => {
                   markerHeight="5.5"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill={isDark ? "#a78bfa" : "#5145CD"} />
                 </marker>
                 <marker
                   id="arrowDanger"
@@ -314,10 +316,10 @@ export const GraphNetworkView: React.FC = () => {
 
               {/* Column Headers */}
               {[
-                { x: 115, title: "DEVICES", color: "#a855f7" },
-                { x: 340, title: "IP ENDPOINTS", color: "#f59e0b" },
-                { x: 575, title: "BANKS & MFS", color: "#3b82f6" },
-                { x: 810, title: "RECIPIENTS", color: "#10b981" },
+                { x: 115, title: "DEVICES", color: isDark ? "#a855f7" : "#6d28d9" },
+                { x: 340, title: "IP ENDPOINTS", color: isDark ? "#f59e0b" : "#b45309" },
+                { x: 575, title: "BANKS & MFS", color: isDark ? "#3b82f6" : "#1d4ed8" },
+                { x: 810, title: "RECIPIENTS", color: isDark ? "#10b981" : "#047857" },
               ].map((col) => (
                 <g key={col.title}>
                   <line
@@ -325,7 +327,7 @@ export const GraphNetworkView: React.FC = () => {
                     y1={36}
                     x2={col.x}
                     y2={layout.height - 16}
-                    stroke="#172036"
+                    stroke={isDark ? "#172036" : "#e2e7f0"}
                     strokeDasharray="4 4"
                   />
                   <rect
@@ -334,8 +336,8 @@ export const GraphNetworkView: React.FC = () => {
                     width={108}
                     height={22}
                     rx={6}
-                    fill="#0d1322"
-                    stroke="#1e293b"
+                    fill={isDark ? "#0d1322" : "#ffffff"}
+                    stroke={isDark ? "#1e293b" : "#cbd5e1"}
                   />
                   <text
                     x={col.x}
@@ -382,14 +384,20 @@ export const GraphNetworkView: React.FC = () => {
                       fill="none"
                       stroke={
                         selectedEdgeIdx === i
-                          ? "#38bdf8"
+                          ? "#2563eb"
                           : isDanger && isHighlighted
                           ? "#ef4444"
                           : isHighlighted
-                          ? "#a78bfa"
+                          ? isDark
+                            ? "#a78bfa"
+                            : "#5145CD"
                           : isDanger
-                          ? "#7f1d1d"
-                          : "#334155"
+                          ? isDark
+                            ? "#7f1d1d"
+                            : "#dc2626"
+                          : isDark
+                          ? "#334155"
+                          : "#94a3b8"
                       }
                       strokeWidth={isHighlighted ? 2.4 : 1.4}
                       strokeOpacity={dimmed ? 0.16 : isHighlighted ? 0.95 : 0.6}
@@ -437,14 +445,14 @@ export const GraphNetworkView: React.FC = () => {
                         r={isSelected ? 22 : 18}
                         fill={nodeColor}
                         fillOpacity={isSelected ? 0.24 : 0.12}
-                        stroke={isSelected ? "#ffffff" : nodeColor}
+                        stroke={isSelected ? (isDark ? "#ffffff" : "#172033") : nodeColor}
                         strokeWidth={isSelected ? 1.5 : 1}
                         strokeOpacity={isSelected ? 0.9 : 0.45}
                       />
                     )}
                     <circle
                       r={13}
-                      fill="#0d1322"
+                      fill={isDark ? "#0d1322" : "#ffffff"}
                       stroke={nodeColor}
                       strokeWidth={isSelected ? 3 : 2.2}
                     />
@@ -457,7 +465,7 @@ export const GraphNetworkView: React.FC = () => {
                           width="26"
                           height="13"
                           rx="4"
-                          fill={isDanger ? "#7f1d1d" : n.risk >= 31 ? "#7c2d12" : "#064e3b"}
+                          fill={isDanger ? "#991b1b" : n.risk >= 31 ? "#9a3412" : "#065f46"}
                           stroke={nodeColor}
                           strokeWidth="0.8"
                         />
@@ -481,14 +489,16 @@ export const GraphNetworkView: React.FC = () => {
                       width="128"
                       height="16"
                       rx="4"
-                      fill="#0b101d"
-                      fillOpacity="0.9"
+                      fill={isDark ? "#0b101d" : "#ffffff"}
+                      fillOpacity={isDark ? "0.9" : "0.95"}
+                      stroke={isDark ? "none" : "#e2e7f0"}
+                      strokeWidth={isDark ? 0 : 0.8}
                     />
                     <text
                       y="28"
-                      fill={isSelected ? "#ffffff" : "#cbd5e1"}
+                      fill={isSelected ? (isDark ? "#ffffff" : "#172033") : isDark ? "#cbd5e1" : "#334155"}
                       fontSize="9.5"
-                      fontWeight={isSelected ? "700" : "500"}
+                      fontWeight={isSelected ? "700" : "600"}
                       textAnchor="middle"
                     >
                       {n.label.length > 21 ? n.label.slice(0, 20) + "…" : n.label}

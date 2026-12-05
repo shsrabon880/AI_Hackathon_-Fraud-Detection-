@@ -1,9 +1,24 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FinSphere AI – FraudShield | Real-Time Financial Fraud Detection</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("fs_theme");
+          if (t !== "light" && t !== "dark") t = "dark";
+          var r = document.documentElement;
+          r.dataset.theme = t;
+          r.classList.remove("light", "dark");
+          r.classList.add(t);
+          r.style.colorScheme = t;
+          var dm = localStorage.getItem("fs_device_mode");
+          if (dm === "phone" || dm === "desktop") r.dataset.deviceMode = dm;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -11,7 +26,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#060913] text-slate-100 antialiased overflow-x-hidden">
+  <body class="antialiased overflow-x-hidden">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -29,8 +29,10 @@ import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { DeviceModeSwitcher } from "./DeviceModeSwitcher";
 import { LanguageSelector } from "./LanguageSelector";
+import { NavbarProfileMenu } from "./NavbarProfileMenu";
 import { NotificationCenter } from "./NotificationCenter";
 import { ThemeToggleButton } from "./ThemeToggleButton";
+import { UserAvatar } from "./UserAvatar";
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
@@ -210,12 +212,20 @@ export const Sidebar: React.FC = () => {
           {!collapsed && user && (
             <NavLink
               to="/profile"
-              className="block px-2.5 py-2 rounded-lg bg-[#191433] border border-[#28214d] hover:border-purple-500/40 transition-colors"
+              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-[#191433] border border-[#28214d] hover:border-purple-500/40 transition-colors"
             >
-              <div className="text-xs font-semibold text-white truncate">{user.full_name}</div>
-              <div className="text-[11px] text-[#9490ad] truncate">{user.email}</div>
-              <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#2e2259] text-[#c4b5fd] uppercase">
-                {user.role}
+              <UserAvatar
+                fullName={user.full_name}
+                email={user.email}
+                avatarUrl={user.avatar_url}
+                size="sm"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-white truncate">{user.full_name}</div>
+                <div className="text-[11px] text-[#9490ad] truncate">{user.email}</div>
+                <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#2e2259] text-[#c4b5fd] uppercase">
+                  {user.role}
+                </div>
               </div>
             </NavLink>
           )}
@@ -255,6 +265,7 @@ export const Sidebar: React.FC = () => {
             <ThemeToggleButton />
             <LanguageSelector compact />
             <NotificationCenter />
+            <NavbarProfileMenu compact />
           </div>
         </div>
         <div className="h-9 px-3 border-t border-[#1e1838] bg-[#0b0917]/90 flex items-center justify-between gap-2">

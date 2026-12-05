@@ -15,13 +15,13 @@ import {
   Sparkles,
   Square,
   Trash2,
-  User as UserIcon,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useDeviceMode } from "../context/DeviceModeContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../services/api";
+import { UserAvatar } from "./UserAvatar";
 
 interface SuggestedAction {
   label: string;
@@ -823,9 +823,13 @@ export const FraudShieldAssistant: React.FC = () => {
                         </div>
 
                         {isUser && (
-                          <div className="w-7 h-7 rounded-lg bg-[#1c2642] border border-[#2f3f6b] flex items-center justify-center shrink-0 mt-0.5">
-                            <UserIcon className="w-3.5 h-3.5 text-slate-200" />
-                          </div>
+                          <UserAvatar
+                            fullName={user?.full_name}
+                            email={user?.email}
+                            avatarUrl={user?.avatar_url}
+                            size="xs"
+                            className="mt-0.5"
+                          />
                         )}
                       </div>
                     </div>

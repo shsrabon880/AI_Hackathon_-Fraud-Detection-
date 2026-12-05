@@ -6,6 +6,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -37,6 +38,10 @@ class User(Base):
     mfa_secret_encrypted = Column(String(512), nullable=True)
     failed_login_attempts = Column(Integer, nullable=False, default=0)
     locked_until = Column(DateTime(timezone=True), nullable=True)
+    avatar_token = Column(String(96), unique=True, nullable=True, index=True)
+    avatar_object_key = Column(String(255), nullable=True)
+    avatar_mime = Column(String(64), nullable=True)
+    avatar_updated_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -466,6 +471,19 @@ class ObjectArtifact(Base):
     storage_backend = Column(String(64), nullable=False, default="local_object_store")  # local_object_store | s3_r2
     bucket = Column(String(128), nullable=False, default="finsphere-statements")
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
+
+
+class AvatarStorageBlob(Base):
+    """Persistent fallback store used only in ephemeral production environments when S3/R2 is unconfigured."""
+
+    __tablename__ = "avatar_storage_blobs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    avatar_token = Column(String(96), unique=True, nullable=False, index=True)
+    content_type = Column(String(64), nullable=False)
+    data = Column(LargeBinary, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class DirectoryCountry(Base):

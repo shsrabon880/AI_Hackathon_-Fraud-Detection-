@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
 
 interface RiskGaugeProps {
   score: number;
@@ -7,6 +8,7 @@ interface RiskGaugeProps {
 }
 
 export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
+  const { isDark } = useTheme();
   const target = Math.max(0, Math.min(100, Number(score) || 0));
   const [animatedScore, setAnimatedScore] = useState<number>(0);
   const currentRef = useRef<number>(0);
@@ -64,7 +66,9 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
   const nx = cx + needleLen * Math.cos(angleRad);
   const ny = cy + needleLen * Math.sin(angleRad);
 
-  const scoreColor = target >= 80 ? "#ef4444" : "#6366f1";
+  const scoreColor = target >= 80 ? (isDark ? "#ef4444" : "#dc2626") : isDark ? "#6366f1" : "#5145CD";
+  const labelFill = isDark ? "#94a3b8" : "#526078";
+  const trackStroke = isDark ? "#1a243d" : "#E2E7F0";
 
   return (
     <div className="flex flex-col items-center justify-center w-full h-full select-none">
@@ -77,18 +81,24 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
             <stop offset="100%" stopColor="#dc2626" />
           </linearGradient>
           <filter id="needleGlow">
-            <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor={scoreColor} floodOpacity="0.8" />
+            <feDropShadow
+              dx="0"
+              dy="0"
+              stdDeviation="2.5"
+              floodColor={scoreColor}
+              floodOpacity={isDark ? "0.8" : "0.45"}
+            />
           </filter>
         </defs>
 
         {/* Scale labels */}
-        <text x="20" y="144" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="middle">
+        <text x="20" y="144" fill={labelFill} fontSize="11" fontWeight="500" textAnchor="middle">
           0
         </text>
-        <text x="140" y="16" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="middle">
+        <text x="140" y="16" fill={labelFill} fontSize="11" fontWeight="500" textAnchor="middle">
           50
         </text>
-        <text x="260" y="144" fill="#94a3b8" fontSize="11" fontWeight="500" textAnchor="middle">
+        <text x="260" y="144" fill={labelFill} fontSize="11" fontWeight="500" textAnchor="middle">
           100
         </text>
 
@@ -96,7 +106,7 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ score, riskLevel }) => {
         <path
           d="M 42 128 A 98 98 0 0 1 238 128"
           fill="none"
-          stroke="#1a243d"
+          stroke={trackStroke}
           strokeWidth="16"
           strokeLinecap="round"
         />

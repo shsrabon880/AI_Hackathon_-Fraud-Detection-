@@ -2,11 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --fs-bg-main: #060913;
+  --fs-bg-secondary: #0d1322;
+  --fs-bg-card: #0d1322;
+  --fs-bg-inset: #080d1a;
+  --fs-text-primary: #f1f5f9;
+  --fs-text-secondary: #94a3b8;
+  --fs-text-muted: #64748b;
+  --fs-brand-primary: #7c3aed;
+  --fs-border: #1d2842;
+  --fs-bg-input: #080d1a;
+  --fs-bg-hover: #141c30;
+  --fs-focus-ring: #a78bfa;
+}
+
+html[data-theme="light"] {
+  --fs-bg-main: #F5F7FB;
+  --fs-bg-secondary: #FFFFFF;
+  --fs-bg-card: #FFFFFF;
+  --fs-bg-inset: #EEF2F8;
+  --fs-text-primary: #172033;
+  --fs-text-secondary: #526078;
+  --fs-text-muted: #68758A;
+  --fs-brand-primary: #5145CD;
+  --fs-border: #E2E7F0;
+  --fs-bg-input: #FFFFFF;
+  --fs-bg-hover: #EEF1FA;
+  --fs-focus-ring: #776BEB;
+}
+
 @layer base {
   html,
   body {
     font-family: "Inter", "Noto Sans Bengali", "Noto Sans Arabic", "Noto Sans SC", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
+    background-color: var(--fs-bg-main);
+    color: var(--fs-text-primary);
   }
 
   /* Prevent bright white OS scrollbars inside dark security cards & tables */
@@ -335,78 +367,424 @@
 }
 
 /* ============================================================================
-   FinSphere AI – Clean Light Mode Surface Theme (toggled via Top Theme Switch)
-   Preserves readability, accent buttons, and dark smartphone chassis (.fs-keep-dark)
+   FinSphere AI – Complete Light Mode Design System (toggled via Top Theme Switch)
+   Uses centralized --fs-* design tokens.
+   Preserves vibrant CTA buttons, .fs-keep-white badges, and dark hardware showcases (.fs-keep-dark)
    ============================================================================ */
+
 html[data-theme="light"] body {
-  background-color: #f3f6fc;
-  color: #0f172a;
+  background-color: var(--fs-bg-main);
+  color: var(--fs-text-primary);
 }
 
-/* Page & shell backgrounds */
-html[data-theme="light"] .bg-\[\#060913\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  background-color: #f3f6fc !important;
-  color: #0f172a !important;
+html[data-theme="light"] * {
+  scrollbar-color: rgba(81, 69, 205, 0.28) #eef2f8;
 }
 
-html[data-theme="light"] .bg-\[\#080c17\]\/85,
-html[data-theme="light"] .bg-\[\#080c17\]\/75 {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  border-color: #dbe3f0 !important;
+html[data-theme="light"] *::-webkit-scrollbar-thumb {
+  background: rgba(81, 69, 205, 0.28);
 }
 
-/* Cards, panels & elevated containers */
+/* Smooth theme transition without animation flicker */
+html[data-theme="light"] aside,
+html[data-theme="light"] header,
+html[data-theme="light"] nav,
+html[data-theme="light"] main,
+html[data-theme="light"] .bg-\[\#0d1322\],
+html[data-theme="light"] .bg-\[\#080d1a\],
+html[data-theme="light"] .bg-\[\#080c17\] {
+  transition: background-color 220ms ease, border-color 220ms ease, color 200ms ease, box-shadow 220ms ease;
+}
+
+/* 1. Main canvas & dark backdrop layers -> #F5F7FB */
+html[data-theme="light"] .bg-\[\#060913\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#070b14\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#070b17\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#090e1a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#090e1c\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: var(--fs-bg-main) !important;
+  color: var(--fs-text-primary) !important;
+}
+
+/* 2. Sidebar & Mobile Header / Drawer / Bottom Bar -> #FFFFFF + #E2E7F0 */
+html[data-theme="light"] .bg-\[\#120f24\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#120f24\]\/95:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-color: var(--fs-border) !important;
+  color: var(--fs-text-primary) !important;
+  box-shadow: 4px 0 24px -12px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .bg-\[\#0b0917\]\/90:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080c17\]\/85:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080c17\]\/75:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: var(--fs-border) !important;
+  color: var(--fs-text-primary) !important;
+}
+
+/* 3. Cards, Modals, Dropdowns & Elevated Containers -> #FFFFFF */
 html[data-theme="light"] .bg-\[\#0d1322\]:not(.fs-keep-dark):not(.fs-keep-dark *),
-html[data-theme="light"] .bg-\[\#0d1322\]\/90:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  background-color: #ffffff !important;
-  border-color: #d6e0ee !important;
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.10) !important;
+html[data-theme="light"] .bg-\[\#0d1322\]\/90:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0d1324\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0d1428\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0b1020\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0b1222\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0a1020\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0c1326\]\/95:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#0c1326\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: var(--fs-bg-card) !important;
+  border-color: var(--fs-border) !important;
+  color: var(--fs-text-primary) !important;
+  box-shadow: 0 8px 26px -10px rgba(23, 32, 51, 0.08) !important;
 }
 
+/* 4. Inset Panels, Inner Metric Boxes, Secondary Pills & Table Headers -> #EEF2F8 / #F8FAFC */
 html[data-theme="light"] .bg-\[\#080d1a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080d1a\]\/60:not(.fs-keep-dark):not(.fs-keep-dark *),
 html[data-theme="light"] .bg-\[\#080c17\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080c17\]\/90:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#080c18\]:not(.fs-keep-dark):not(.fs-keep-dark *),
 html[data-theme="light"] .bg-\[\#101729\]:not(.fs-keep-dark):not(.fs-keep-dark *),
-html[data-theme="light"] .bg-\[\#141c30\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
+html[data-theme="light"] .bg-\[\#111729\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#11182c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#11182d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#11192e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#12192e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#121930\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#121a2e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#121a30\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#131b30\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#141c30\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#141c33\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#141d33\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#151e33\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#151e36\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#161f38\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#16203a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#18223d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#191433\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1a243e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1a2442\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1b1635\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1c2642\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1c2645\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1c2742\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1c2846\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1d2945\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1e2945\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1e2a4d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1f193d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#231b45\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-slate-800:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-slate-800\/80:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-slate-700:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: var(--fs-bg-inset) !important;
+  border-color: var(--fs-border) !important;
+  color: var(--fs-text-primary) !important;
 }
 
-/* Subtle header & card borders */
-html[data-theme="light"] .border-\[\#1d2842\]:not(.fs-keep-dark):not(.fs-keep-dark *),
-html[data-theme="light"] .border-\[\#1e2a45\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+/* 5. Active Sidebar Links, Active Tabs & Brand Accent Containers (#2e2259, #251b4a, #1a1635, #3d2d75) -> Soft Brand Highlight */
+html[data-theme="light"] .bg-\[\#2e2259\]:not(.fs-keep-dark):not(.fs-keep-dark *):not(.fs-keep-white),
+html[data-theme="light"] .bg-\[\#251b4a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1a1635\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#3d2d75\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  background-color: var(--fs-bg-hover) !important;
+  color: var(--fs-brand-primary) !important;
+  border-color: rgba(81, 69, 205, 0.28) !important;
+}
+
+/* Hover backgrounds in Light Mode */
+html[data-theme="light"] .hover\:bg-\[\#1b1635\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1f193d\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#131b30\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#141c33\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#151e36\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#16203a\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#19223e\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1a2442\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1c2645\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1c2742\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1c2846\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1d2945\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1e2945\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1e2a4d\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1e1842\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#121a30\]:hover {
+  background-color: var(--fs-bg-hover) !important;
+  color: var(--fs-text-primary) !important;
+}
+
+/* Modal & Dialog Backdrops + Critical Toast Popups */
+html[data-theme="light"] .bg-black\/75,
+html[data-theme="light"] .bg-black\/70 {
+  background-color: rgba(15, 23, 42, 0.42) !important;
+}
+
+html[data-theme="light"] .bg-\[\#19070d\]\/95 {
+  background-color: #fff5f5 !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  color: #172033 !important;
+}
+
+html[data-theme="light"] .bg-black\/45 {
+  background-color: #fef2f2 !important;
+  border-color: rgba(220, 38, 38, 0.25) !important;
+}
+
+html[data-theme="light"] .bg-emerald-950\/15 {
+  background-color: #ecfdf5 !important;
+}
+
+/* 6. Inputs, Selects & Textareas -> Crisp White #FFFFFF + Visible Border + Focus Ring */
+html[data-theme="light"] main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="light"] main select,
+html[data-theme="light"] main textarea,
+html[data-theme="light"] [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="light"] [role="dialog"] select,
+html[data-theme="light"] [role="dialog"] textarea,
+html[data-theme="light"] [role="listbox"] input {
+  background-color: var(--fs-bg-input) !important;
+  border-color: #cbd5e1 !important;
+  color: var(--fs-text-primary) !important;
+}
+
+html[data-theme="light"] main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html[data-theme="light"] main select:focus,
+html[data-theme="light"] main textarea:focus {
+  border-color: var(--fs-focus-ring) !important;
+  box-shadow: 0 0 0 3px rgba(119, 107, 235, 0.16) !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: var(--fs-text-muted) !important;
+}
+
+/* 7. Unified Subtle Borders -> #E2E7F0 */
+html[data-theme="light"] .border-\[\#141b2e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#151e33\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#182238\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#18223a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#19233b\]:not(.fs-keep-dark):not(.fs-keep-dark *),
 html[data-theme="light"] .border-\[\#1a2238\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1a2338\]:not(.fs-keep-dark):not(.fs-keep-dark *),
 html[data-theme="light"] .border-\[\#1a243d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
-html[data-theme="light"] .border-\[\#253152\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  border-color: #cbd5e1 !important;
+html[data-theme="light"] .border-\[\#1a2540\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1b253d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1b2644\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1b2745\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1c2640\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1c2642\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1c2742\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1c2744\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1c2848\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1d2842\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1e1838\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1e2946\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1e2a45\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1f2942\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1f2c4a\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#1f2c4d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#202d4d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#211b3d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#223052\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#231d42\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#233154\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#243252\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#253152\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#253356\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#263457\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#26355c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#26365c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#28214d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#29204d\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2a385e\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2a395c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2a3960\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2a3b66\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2b3a63\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2c3c66\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2f255c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#2f3f6b\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#31265c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#364975\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-\[\#3a2c70\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .border-slate-700:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  border-color: var(--fs-border) !important;
 }
 
-/* Readable dark slate typography inside light mode */
-html[data-theme="light"] .text-white:not(.fs-keep-dark):not(.fs-keep-dark *):not([class*="bg-[#4c3599]"]):not([class*="bg-[#2e2259]"]):not([class*="bg-[#1a1635]"]):not(.bg-indigo-600):not(.bg-red-600):not(.bg-emerald-600),
-html[data-theme="light"] .text-slate-100:not(.fs-keep-dark):not(.fs-keep-dark *),
-html[data-theme="light"] .text-slate-200:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  color: #0f172a !important;
+/* 8. High-Contrast WCAG 2.2 AA Typography & Status Colors in Light Mode */
+html[data-theme="light"] .text-white:not(.fs-keep-dark):not(.fs-keep-dark *):not(.fs-keep-white):not([class*="bg-[#4c3599]"]):not([class*="bg-[#5b3ec4]"]):not([class*="bg-[#5e42bd]"]):not(.bg-indigo-600):not(.bg-blue-600):not(.bg-emerald-600):not(.bg-red-600):not([class*="bg-gradient-to-r"]):not([class*="bg-red-600/"]),
+html[data-theme="light"] .text-slate-100:not(.fs-keep-dark):not(.fs-keep-dark *):not(.fs-keep-white),
+html[data-theme="light"] .text-slate-200:not(.fs-keep-dark):not(.fs-keep-dark *):not(.fs-keep-white) {
+  color: var(--fs-text-primary) !important;
 }
 
 html[data-theme="light"] .text-slate-300:not(.fs-keep-dark):not(.fs-keep-dark *):not([class*="bg-[#4c3599]"]),
-html[data-theme="light"] .text-slate-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
-  color: #475569 !important;
+html[data-theme="light"] .text-slate-400:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#9490ad\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#8b86a6\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#807b9c\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#736e91\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#6f698f\]:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: var(--fs-text-secondary) !important;
 }
 
-/* Gradient signature footer box in Auth Card */
-html[data-theme="light"] .from-\[\#0a1020\] {
+html[data-theme="light"] .text-slate-500:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: var(--fs-text-muted) !important;
+}
+
+/* Pastel Accents -> Accessible Deep Light-Mode Hues (>= 4.5:1 Contrast) */
+html[data-theme="light"] .text-\[\#a78bfa\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-\[\#c4b5fd\]:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-purple-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-purple-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-purple-400:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-indigo-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-indigo-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-indigo-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: var(--fs-brand-primary) !important;
+}
+
+html[data-theme="light"] .text-sky-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-sky-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-sky-400:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-blue-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-blue-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-blue-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #1d4ed8 !important;
+}
+
+html[data-theme="light"] .text-emerald-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-emerald-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-emerald-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #047857 !important;
+}
+
+html[data-theme="light"] .text-amber-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-amber-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-amber-400:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-orange-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-orange-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #b45309 !important;
+}
+
+html[data-theme="light"] .text-red-200:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-red-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-red-400:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-rose-300:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .text-rose-400:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: #b91c1c !important;
+}
+
+/* Hover text contrast in Light Mode */
+html[data-theme="light"] .hover\:text-white:hover:not(.fs-keep-dark):not(.fs-keep-dark *):not([class*="bg-[#4c3599]"]):not(.bg-indigo-600),
+html[data-theme="light"] .hover\:text-slate-100:hover:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .hover\:text-slate-200:hover:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: var(--fs-text-primary) !important;
+}
+
+/* Gradient signature footer box in Auth Card & AI Welcome Banner */
+html[data-theme="light"] .from-\[\#0a1020\],
+html[data-theme="light"] .from-\[\#171233\] {
   background-image: none !important;
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
+  background-color: var(--fs-bg-inset) !important;
+  border-color: var(--fs-border) !important;
+}
+
+/* Ensure crisp white text inside vibrant brand/action buttons & avatar initials */
+html[data-theme="light"] .bg-\[\#4c3599\],
+html[data-theme="light"] .bg-\[\#4c3599\] *,
+html[data-theme="light"] .bg-\[\#5b3ec4\],
+html[data-theme="light"] .bg-\[\#5b3ec4\] *,
+html[data-theme="light"] .bg-\[\#5e42bd\],
+html[data-theme="light"] .bg-\[\#5e42bd\] *,
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-indigo-600 *,
+html[data-theme="light"] .bg-blue-600,
+html[data-theme="light"] .bg-blue-600 *,
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-emerald-600 *,
+html[data-theme="light"] .bg-red-600,
+html[data-theme="light"] .bg-red-600 *,
+html[data-theme="light"] [class*="bg-gradient-to-r"].text-white,
+html[data-theme="light"] [class*="bg-gradient-to-r"].text-white *,
+html[data-theme="light"] .fs-keep-white {
+  color: #ffffff !important;
+}
+
+/* Active tabs / pills using #2e2259 or #1a1635 keep readable brand text even with text-white class */
+html[data-theme="light"] .bg-\[\#2e2259\].text-white:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#251b4a\].text-white:not(.fs-keep-dark):not(.fs-keep-dark *),
+html[data-theme="light"] .bg-\[\#1a1635\].text-white:not(.fs-keep-dark):not(.fs-keep-dark *) {
+  color: var(--fs-brand-primary) !important;
 }
 
 html[data-theme="light"] .from-\[\#0a1020\] .text-transparent {
-  color: #4338ca !important;
-  -webkit-text-fill-color: #4338ca !important;
+  color: var(--fs-brand-primary) !important;
+  -webkit-text-fill-color: var(--fs-brand-primary) !important;
 }
 
-html[data-theme="light"] input::placeholder {
-  color: #64748b;
+/* 9. Light Mode Animations & Focus Shadows (Replaces dark brightness/glow with clean elevation) */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="light"] .fs-focus-item:hover,
+  html[data-theme="light"] .fs-focus-item:focus-visible {
+    filter: none;
+    border-color: rgba(119, 107, 235, 0.55) !important;
+    box-shadow:
+      0 14px 32px -10px rgba(81, 69, 205, 0.16),
+      0 4px 12px -4px rgba(23, 32, 51, 0.08) !important;
+  }
+
+  html[data-theme="light"] .fs-focus-item.fs-focus-critical:hover,
+  html[data-theme="light"] .fs-focus-item.fs-focus-critical:focus-visible {
+    border-color: rgba(220, 38, 38, 0.5) !important;
+    box-shadow:
+      0 14px 32px -10px rgba(220, 38, 38, 0.18),
+      0 4px 12px -4px rgba(23, 32, 51, 0.08) !important;
+  }
+
+  html[data-theme="light"] .fs-focus-nav:hover,
+  html[data-theme="light"] .fs-focus-nav:focus-visible {
+    filter: none;
+    box-shadow:
+      0 8px 20px -6px rgba(81, 69, 205, 0.22),
+      0 2px 6px rgba(23, 32, 51, 0.06) !important;
+  }
+
+  html[data-theme="light"] .fs-focus-nav-side:hover,
+  html[data-theme="light"] .fs-focus-nav-side:focus-visible {
+    filter: none;
+    background-color: var(--fs-bg-hover) !important;
+    color: var(--fs-brand-primary) !important;
+    box-shadow: 0 4px 12px -4px rgba(81, 69, 205, 0.16) !important;
+  }
+
+  html[data-theme="light"] .fs-focus-group:has(> .fs-focus-item:hover, > .fs-focus-clean:hover)
+    > :is(.fs-focus-item, .fs-focus-clean):not(:hover) {
+    filter: none;
+    opacity: 0.72;
+  }
+
+  html[data-theme="light"] .fs-focus-group:has(> .fs-focus-nav:hover) > .fs-focus-nav:not(:hover),
+  html[data-theme="light"] .fs-focus-group:has(> .fs-focus-nav-side:hover) > .fs-focus-nav-side:not(:hover) {
+    filter: none;
+    opacity: 0.75;
+  }
+}
+
+html[data-theme="light"] .fs-focus-item:focus-visible,
+html[data-theme="light"] .fs-focus-clean:focus-visible,
+html[data-theme="light"] .fs-focus-nav:focus-visible,
+html[data-theme="light"] .fs-focus-nav-side:focus-visible {
+  outline: 2px solid var(--fs-focus-ring);
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] .fs-entry-aurora {
+  background: radial-gradient(ellipse at top right, rgba(81, 69, 205, 0.14), transparent 55%),
+    radial-gradient(ellipse at top left, rgba(59, 130, 246, 0.12), transparent 50%) !important;
 }
 
 /* ============================================================================

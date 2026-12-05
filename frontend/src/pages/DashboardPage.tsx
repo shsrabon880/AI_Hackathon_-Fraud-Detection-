@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Crosshair,
@@ -17,6 +18,8 @@ import {
 } from "lucide-react";
 import { GoogleGeoMap } from "../components/GoogleGeoMap";
 import { RiskGauge } from "../components/RiskGauge";
+import { UserAvatar } from "../components/UserAvatar";
+import { useAuth } from "../context/AuthContext";
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { api } from "../services/api";
 import { isCriticalRisk } from "../utils/riskClassification";
@@ -108,6 +111,7 @@ function useCountUp(target: number, duration = 700): number {
 }
 
 export const DashboardPage: React.FC = () => {
+  const { user } = useAuth();
   const { runQuickTest, triggerAlarmTest, lastUpdateTick } = useRiskDecision();
   const [selectedIp, setSelectedIp] = useState("103.21.244.0");
   const [data, setData] = useState<DashboardOverview | null>(null);
@@ -167,7 +171,23 @@ export const DashboardPage: React.FC = () => {
         className="fs-entry-card flex flex-wrap items-center justify-between gap-3"
         style={{ "--fs-delay": "90ms" } as React.CSSProperties}
       >
-        <div className="flex items-center gap-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-400">
+          {user && (
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-2 pe-2.5 ps-1 py-0.5 rounded-full bg-[#0d1322] border border-[#1d2842] hover:border-purple-500/50 transition-colors"
+            >
+              <UserAvatar
+                fullName={user.full_name}
+                email={user.email}
+                avatarUrl={user.avatar_url}
+                size="xs"
+              />
+              <span className="text-slate-200 font-medium max-w-[140px] truncate">
+                {user.full_name}
+              </span>
+            </Link>
+          )}
           {intel.is_demo_data && (
             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
               DEMO THREAT INTELLIGENCE

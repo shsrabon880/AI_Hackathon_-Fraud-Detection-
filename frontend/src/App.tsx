@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { DeviceModeSwitcher } from "./components/DeviceModeSwitcher";
 import { FraudShieldAssistant } from "./components/FraudShieldAssistant";
 import { LanguageSelector } from "./components/LanguageSelector";
+import { NavbarProfileMenu } from "./components/NavbarProfileMenu";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { Sidebar } from "./components/Sidebar";
 import { ThemeToggleButton } from "./components/ThemeToggleButton";
@@ -155,6 +156,12 @@ const ProtectedShell: React.FC = () => {
                   style={{ "--fs-delay": "260ms" } as React.CSSProperties}
                 >
                   <NotificationCenter />
+                </div>
+                <div
+                  className="fs-focus-nav fs-entry-pill rounded-full"
+                  style={{ "--fs-delay": "310ms" } as React.CSSProperties}
+                >
+                  <NavbarProfileMenu />
                 </div>
               </div>
             </div>

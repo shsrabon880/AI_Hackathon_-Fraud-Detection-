@@ -1,12 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Bell,
+  Calendar,
+  Camera,
   CheckCircle2,
   Download,
+  Edit3,
   FileText,
   Globe,
   History,
   KeyRound,
+  Mail,
+  MapPin,
+  Phone,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -14,7 +20,10 @@ import {
   UserCheck,
   XCircle,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useSearchParams } from "react-router-dom";
+import { ProfilePhotoModal } from "../components/ProfilePhotoModal";
+import { UserAvatar } from "../components/UserAvatar";
+import { AuthUser, useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
 import { api } from "../services/api";
@@ -25,8 +34,16 @@ import {
 } from "./UserAgreementPage";
 
 export const ProfilePage: React.FC = () => {
-  const { user, refreshUser, logout } = useAuth();
-  const { t, lang, setLanguage } = useLanguage();
+  const { user, refreshUser, updateUserLocal, logout } = useAuth();
+  const { t, lang, setLanguage, formatDate } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const editSectionRef = useRef<HTMLFormElement | null>(null);
+  const settingsSectionRef = useRef<HTMLDivElement | null>(null);
+  const privacySectionRef = useRef<HTMLDivElement | null>(null);
+  const fullNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [phone, setPhone] = useState(user?.phone_number || "");
@@ -90,6 +107,41 @@ export const ProfilePage: React.FC = () => {
       .catch(() => null);
     loadConsentData();
   }, [user]);
+
+  useEffect(() => {
+    const action = searchParams.get("action");
+    if (!action) return;
+    if (action === "photo") {
+      setPhotoModalOpen(true);
+    } else if (action === "edit") {
+      editSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => fullNameInputRef.current?.focus(), 200);
+    } else if (action === "settings") {
+      settingsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (action === "privacy") {
+      privacySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("action");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const handleQuickRemovePhoto = async () => {
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.request<{ message: string; user: AuthUser }>(
+        "/api/v1/auth/profile-picture",
+        { method: "DELETE" }
+      );
+      if (res?.user) {
+        updateUserLocal(res.user);
+      }
+      setNotice(res?.message || "Profile picture removed.");
+    } catch (err: any) {
+      setError(err.message || "Failed to remove profile picture.");
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -254,12 +306,18 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const prefLanguageLabel =
+    SUPPORTED_LANGUAGES.find((l) => l.code === (user?.preferred_language || "en"))?.nativeLabel ||
+    (user?.preferred_language || "en").toUpperCase();
+
   return (
     <div className="space-y-5 max-w-5xl">
-      <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-        <UserCheck className="w-6 h-6 text-[#a78bfa]" />
-        <span>{t("profile_title")}</span>
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <UserCheck className="w-6 h-6 text-[#a78bfa]" />
+          <span>{t("profile_title")}</span>
+        </h1>
+      </div>
 
       {notice && (
         <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
@@ -272,9 +330,165 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
+      {/* Profile Header Card */}
+      <div className="bg-[#0d1322] border border-[#1d2842] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+          <div className="relative w-24 h-24 shrink-0 self-start sm:self-auto">
+            <UserAvatar
+              fullName={user?.full_name}
+              email={user?.email}
+              avatarUrl={user?.avatar_url}
+              size="xl"
+              className="border-2 border-purple-500/60"
+            />
+            <button
+              type="button"
+              onClick={() => setPhotoModalOpen(true)}
+              aria-label="Change Profile Photo"
+              data-testid="avatar-camera-overlay-btn"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#4c3599] hover:bg-[#5e42bd] border-2 border-[#0d1322] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-bold text-white truncate">
+                {user?.full_name}
+              </h2>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold uppercase tracking-wide border ${
+                  user?.status === "active"
+                    ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                    : "bg-amber-500/15 border-amber-500/35 text-amber-300"
+                }`}
+              >
+                {user?.status || "active"}
+              </span>
+              {user?.mfa_enabled && (
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-purple-500/15 border border-purple-500/35 text-purple-200">
+                  MFA Enabled
+                </span>
+              )}
+            </div>
+            <div className="text-xs text-slate-300 truncate">{user?.email}</div>
+            {user?.created_at && (
+              <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+                <span>Member since {formatDate(user.created_at)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              editSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              window.setTimeout(() => fullNameInputRef.current?.focus(), 200);
+            }}
+            className="px-3.5 py-2 rounded-xl bg-[#141c33] hover:bg-[#1c2645] border border-[#26355c] text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5"
+          >
+            <Edit3 className="w-3.5 h-3.5 text-sky-400" />
+            <span>Edit Profile</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPhotoModalOpen(true)}
+            data-testid="profile-change-photo-btn"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#5b3ec4] to-[#e11d48] hover:brightness-110 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-[0_0_16px_rgba(167,139,250,0.22)]"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>Change Photo</span>
+          </button>
+
+          {user?.avatar_url && (
+            <button
+              type="button"
+              onClick={handleQuickRemovePhoto}
+              className="px-3 py-2 rounded-xl bg-red-500/12 hover:bg-red-500/22 border border-red-500/35 text-xs font-semibold text-red-300 inline-flex items-center gap-1.5"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Remove Photo</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Verified Account Information Panel (Strictly Real Data Only) */}
+      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 sm:p-6 text-xs space-y-4">
+        <div className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <UserCheck className="w-4 h-4 text-purple-400" />
+          <span>Profile Information</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+            <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5 text-purple-300" />
+              <span>Full Name</span>
+            </div>
+            <div className="text-white font-semibold mt-1 truncate">{user?.full_name}</div>
+          </div>
+
+          <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+            <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-sky-400" />
+              <span>Email Address</span>
+            </div>
+            <div className="text-white font-semibold mt-1 truncate">{user?.email}</div>
+          </div>
+
+          {user?.phone_number && (
+            <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+              <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Phone Number</span>
+              </div>
+              <div className="text-white font-mono font-semibold mt-1 truncate">
+                {user.phone_number}
+              </div>
+            </div>
+          )}
+
+          {user?.country && (
+            <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+              <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-rose-400" />
+                <span>Country</span>
+              </div>
+              <div className="text-white font-semibold mt-1 truncate">{user.country}</div>
+            </div>
+          )}
+
+          <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+            <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-purple-300" />
+              <span>Preferred Language</span>
+            </div>
+            <div className="text-white font-semibold mt-1 truncate">{prefLanguageLabel}</div>
+          </div>
+
+          {user?.created_at && (
+            <div className="p-3 rounded-lg bg-[#080d1a] border border-[#1a243d]">
+              <div className="text-[10.5px] text-slate-400 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-sky-400" />
+                <span>Account Creation Date</span>
+              </div>
+              <div className="text-white font-semibold mt-1 truncate">
+                {formatDate(user.created_at)}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Profile + Language */}
         <form
+          ref={editSectionRef}
           onSubmit={handleSaveProfile}
           className="lg:col-span-6 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 space-y-4 text-xs"
         >
@@ -286,6 +500,7 @@ export const ProfilePage: React.FC = () => {
           <div>
             <label className="block text-slate-400 mb-1">{t("full_name")}</label>
             <input
+              ref={fullNameInputRef}
               type="text"
               required
               value={fullName}
@@ -405,7 +620,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Notification Preferences & Account Deletion */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div ref={settingsSectionRef} className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {prefs && (
           <div className="lg:col-span-7 bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 space-y-3 text-xs">
             <div className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -469,7 +684,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Dashboard -> Settings -> Privacy & Permissions (User Consent Management) */}
-      <div className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 space-y-5 text-xs">
+      <div ref={privacySectionRef} className="bg-[#0d1322] border border-[#1d2842] rounded-xl p-6 space-y-5 text-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#18223a] pb-4">
           <div>
             <div className="font-bold text-white text-sm uppercase tracking-wider flex items-center gap-2">
@@ -648,6 +863,15 @@ export const ProfilePage: React.FC = () => {
           )}
         </div>
       </div>
+
+      <ProfilePhotoModal
+        open={photoModalOpen}
+        onClose={() => setPhotoModalOpen(false)}
+        onSuccess={(msg) => {
+          setError(null);
+          setNotice(msg);
+        }}
+      />
     </div>
   );
 };

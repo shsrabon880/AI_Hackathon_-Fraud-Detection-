@@ -108,6 +108,8 @@ class UserOut(BaseModel):
     agreement_required: bool = True
     agreement_version: str = "1.0.0"
     policy_version: str = "2026.11"
+    avatar_url: Optional[str] = None
+    avatar_updated_at: Optional[datetime] = None
     created_at: datetime
     last_login_at: Optional[datetime] = None
 

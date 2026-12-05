@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import dns.exception
 import dns.resolver
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -52,6 +52,13 @@ from app.models.models import (
     SignupEmailOTP,
     User,
     UserSession,
+)
+from app.services.avatar_service import (
+    MAX_AVATAR_BYTES,
+    build_avatar_url,
+    load_avatar_by_token,
+    remove_user_avatar,
+    save_user_avatar,
 )
 from app.schemas.schemas import (
     ChangePasswordRequest,
@@ -101,6 +108,8 @@ def _serialize_user(db: Session, user: User) -> UserOut:
         agreement_required=agreement_req,
         agreement_version=CURRENT_AGREEMENT_VERSION,
         policy_version=CURRENT_POLICY_VERSION,
+        avatar_url=build_avatar_url(user),
+        avatar_updated_at=getattr(user, "avatar_updated_at", None),
         created_at=user.created_at,
         last_login_at=user.last_login_at,
     )
@@ -784,6 +793,94 @@ def update_profile(
     return _serialize_user(db, user)
 
 
+@router.post("/profile-picture")
+@router.put("/profile-picture")
+def upload_or_update_profile_picture(
+    request: Request,
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    _=Depends(verify_csrf_if_cookie_auth),
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    check_rate_limit(f"avatar_upload:{user.id}", max_requests=15, window_seconds=60)
+
+    # Read up to MAX_AVATAR_BYTES + 1 bytes to reject oversized files cleanly without memory exhaustion
+    raw_bytes = file.file.read(MAX_AVATAR_BYTES + 1)
+    if len(raw_bytes) > MAX_AVATAR_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Profile picture exceeds the 5 MB maximum upload limit.",
+        )
+
+    avatar_url, dims = save_user_avatar(
+        db,
+        user=user,
+        raw_bytes=raw_bytes,
+        declared_filename=file.filename,
+        declared_content_type=file.content_type,
+    )
+    write_audit_log(
+        db,
+        user_id=user.id,
+        actor_email=user.email,
+        action="PROFILE_PICTURE_UPDATED",
+        resource_type="user",
+        resource_id=str(user.id),
+        ip_address=client_ip,
+        details={"dimensions": f"{dims[0]}x{dims[1]}"},
+    )
+    return {
+        "message": "Profile picture updated successfully.",
+        "avatar_url": avatar_url,
+        "user": _serialize_user(db, user),
+    }
+
+
+@router.delete("/profile-picture")
+def delete_profile_picture(
+    request: Request,
+    user: User = Depends(get_current_user),
+    _=Depends(verify_csrf_if_cookie_auth),
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    check_rate_limit(f"avatar_delete:{user.id}", max_requests=20, window_seconds=60)
+
+    removed = remove_user_avatar(db, user=user)
+    if removed:
+        write_audit_log(
+            db,
+            user_id=user.id,
+            actor_email=user.email,
+            action="PROFILE_PICTURE_REMOVED",
+            resource_type="user",
+            resource_id=str(user.id),
+            ip_address=client_ip,
+        )
+    return {
+        "message": "Profile picture removed." if removed else "No custom profile picture set.",
+        "avatar_url": None,
+        "user": _serialize_user(db, user),
+    }
+
+
+@router.get("/avatar/{avatar_token}")
+def get_public_avatar(avatar_token: str, db: Session = Depends(get_db)):
+    loaded = load_avatar_by_token(db, avatar_token)
+    if not loaded:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile picture not found.")
+    image_bytes, content_type = loaded
+    return Response(
+        content=image_bytes,
+        media_type=content_type,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
+
+
 @router.post("/change-password")
 def change_password(
     payload: ChangePasswordRequest,
@@ -814,6 +911,7 @@ def delete_own_account(
         raise HTTPException(status_code=403, detail="Password verification failed.")
     actor_email = user.email
     uid = user.id
+    remove_user_avatar(db, user=user)
     write_audit_log(db, user_id=uid, actor_email=actor_email, action="ACCOUNT_DELETED", resource_type="user", resource_id=str(uid))
     db.delete(user)
     db.commit()

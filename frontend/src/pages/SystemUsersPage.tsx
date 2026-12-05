@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, UserCheck, Users } from "lucide-react";
+import { UserAvatar } from "../components/UserAvatar";
 import { api } from "../services/api";
 
 interface SystemUserItem {
@@ -14,6 +15,7 @@ interface SystemUserItem {
   security_status: string;
   open_alerts_count: number;
   permissions: string[];
+  avatar_url?: string | null;
   created_at: string;
   last_login_at: string | null;
 }
@@ -55,9 +57,12 @@ export const SystemUsersPage: React.FC = () => {
           <div key={u.id} className="fs-focus-item bg-[#0d1322] border border-[#1d2842] rounded-xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center text-purple-200 font-bold">
-                  {u.full_name.slice(0, 2).toUpperCase()}
-                </div>
+                <UserAvatar
+                  fullName={u.full_name}
+                  email={u.email}
+                  avatarUrl={u.avatar_url}
+                  size="md"
+                />
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-white">{u.full_name}</h3>

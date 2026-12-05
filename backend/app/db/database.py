@@ -60,6 +60,15 @@ def ensure_sqlite_schema() -> None:
                 conn.execute(text("ALTER TABLE users ADD COLUMN country VARCHAR(80) NOT NULL DEFAULT 'Bangladesh'"))
             if "preferred_language" not in user_cols:
                 conn.execute(text("ALTER TABLE users ADD COLUMN preferred_language VARCHAR(12) NOT NULL DEFAULT 'en'"))
+            if "avatar_token" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN avatar_token VARCHAR(96)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_avatar_token ON users(avatar_token)"))
+            if "avatar_object_key" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN avatar_object_key VARCHAR(255)"))
+            if "avatar_mime" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN avatar_mime VARCHAR(64)"))
+            if "avatar_updated_at" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN avatar_updated_at DATETIME"))
 
         tx_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(transactions)")).fetchall()]
         if tx_cols:

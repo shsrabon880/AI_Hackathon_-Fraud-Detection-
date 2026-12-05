@@ -21,6 +21,7 @@ import {
   YAxis,
 } from "recharts";
 import { useRiskDecision } from "../context/RiskDecisionContext";
+import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
 
 interface TxItem {
@@ -79,6 +80,7 @@ interface TxDetail extends TxItem {
 
 export const TransactionHistoryPage: React.FC = () => {
   const { submitAndRouteTransaction, lastUpdateTick } = useRiskDecision();
+  const { isDark } = useTheme();
   const [range, setRange] = useState<"7d" | "30d" | "all">("all");
   const [search, setSearch] = useState("");
   const [institution, setInstitution] = useState("");
@@ -290,21 +292,32 @@ export const TransactionHistoryPage: React.FC = () => {
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics.daily_series}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#182238" />
-                <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#182238" : "#E2E7F0"} />
+                <XAxis dataKey="date" stroke={isDark ? "#64748b" : "#526078"} fontSize={11} />
+                <YAxis stroke={isDark ? "#64748b" : "#526078"} fontSize={11} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
-                    fontSize: "12px",
-                  }}
-                  itemStyle={{ color: "#f8fafc", fontWeight: 600 }}
-                  labelStyle={{ color: "#cbd5e1", fontWeight: 600 }}
+                  contentStyle={
+                    isDark
+                      ? {
+                          backgroundColor: "#0f172a",
+                          borderColor: "#334155",
+                          borderRadius: "8px",
+                          color: "#f8fafc",
+                          fontSize: "12px",
+                        }
+                      : {
+                          backgroundColor: "#ffffff",
+                          borderColor: "#E2E7F0",
+                          borderRadius: "8px",
+                          color: "#172033",
+                          fontSize: "12px",
+                          boxShadow: "0 10px 25px -5px rgba(23, 32, 51, 0.12)",
+                        }
+                  }
+                  itemStyle={{ color: isDark ? "#f8fafc" : "#172033", fontWeight: 600 }}
+                  labelStyle={{ color: isDark ? "#cbd5e1" : "#172033", fontWeight: 600 }}
                 />
-                <Bar dataKey="volume" fill="#7c3aed" radius={[4, 4, 0, 0]} name="Volume (BDT)" />
+                <Bar dataKey="volume" fill={isDark ? "#7c3aed" : "#5145CD"} radius={[4, 4, 0, 0]} name="Volume (BDT)" />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { GraphNetworkView } from "../components/GraphNetworkView";
 import { useRiskDecision } from "../context/RiskDecisionContext";
+import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
 
 /* ---------- 1. Fraud Investigation Center ---------- */
@@ -251,8 +252,30 @@ type RiskTimeframe = "24h" | "7d" | "1m" | "1y";
 
 export const AnalyticsPage: React.FC = () => {
   const { lastUpdateTick } = useRiskDecision();
+  const { isDark } = useTheme();
   const [txs, setTxs] = useState<any[]>([]);
   const [timeframe, setTimeframe] = useState<RiskTimeframe>("7d");
+
+  const gridStroke = isDark ? "#182238" : "#E2E7F0";
+  const axisStroke = isDark ? "#64748b" : "#526078";
+  const tooltipStyle = isDark
+    ? {
+        backgroundColor: "#0f172a",
+        borderColor: "#334155",
+        borderRadius: "8px",
+        color: "#f8fafc",
+        fontSize: "12px",
+      }
+    : {
+        backgroundColor: "#ffffff",
+        borderColor: "#E2E7F0",
+        borderRadius: "8px",
+        color: "#172033",
+        fontSize: "12px",
+        boxShadow: "0 10px 25px -5px rgba(23, 32, 51, 0.12)",
+      };
+  const tooltipLabelColor = isDark ? "#cbd5e1" : "#172033";
+  const tooltipItemColor = isDark ? "#f8fafc" : "#172033";
 
   useEffect(() => {
     api.request<{ items: any[] }>("/api/v1/transactions?range=all").then((r) => setTxs(r.items));
@@ -453,19 +476,13 @@ export const AnalyticsPage: React.FC = () => {
                   <stop offset="95%" stopColor="#22c55e" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#182238" />
-              <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
-              <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+              <XAxis dataKey="label" stroke={axisStroke} fontSize={11} />
+              <YAxis stroke={axisStroke} fontSize={11} allowDecimals={false} />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: "#0f172a",
-                  borderColor: "#334155",
-                  borderRadius: "8px",
-                  color: "#f8fafc",
-                  fontSize: "12px",
-                }}
+                contentStyle={tooltipStyle}
                 itemStyle={{ fontWeight: 600 }}
-                labelStyle={{ color: "#cbd5e1", fontWeight: 700, marginBottom: "4px" }}
+                labelStyle={{ color: tooltipLabelColor, fontWeight: 700, marginBottom: "4px" }}
               />
               <Area
                 type="monotone"
@@ -516,21 +533,15 @@ export const AnalyticsPage: React.FC = () => {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={byInst}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#182238" />
-                <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="name" stroke={axisStroke} fontSize={11} />
+                <YAxis stroke={axisStroke} fontSize={11} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
-                    fontSize: "12px",
-                  }}
-                  itemStyle={{ color: "#f8fafc", fontWeight: 600 }}
-                  labelStyle={{ color: "#cbd5e1", fontWeight: 600 }}
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: tooltipItemColor, fontWeight: 600 }}
+                  labelStyle={{ color: tooltipLabelColor, fontWeight: 600 }}
                 />
-                <Bar dataKey="volume" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="volume" fill={isDark ? "#3b82f6" : "#4f46e5"} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -549,15 +560,9 @@ export const AnalyticsPage: React.FC = () => {
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
-                    borderRadius: "8px",
-                    color: "#f8fafc",
-                    fontSize: "12px",
-                  }}
-                  itemStyle={{ color: "#f8fafc", fontWeight: 600 }}
-                  labelStyle={{ color: "#cbd5e1", fontWeight: 600 }}
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: tooltipItemColor, fontWeight: 600 }}
+                  labelStyle={{ color: tooltipLabelColor, fontWeight: 600 }}
                 />
               </PieChart>
             </ResponsiveContainer>
