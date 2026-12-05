@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock,
   Cpu,
-  FileSearch,
   Globe,
   KeyRound,
   Lock,
@@ -306,32 +305,6 @@ export const LoginPage: React.FC = () => {
               </div>
             )}
           </div>
-
-          <nav
-            className={`flex flex-wrap items-center gap-2 text-xs text-slate-300 fs-focus-group ${
-              isPhoneMode ? "justify-start" : ""
-            }`}
-          >
-            <a
-              href="#live-mobile-monitor"
-              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
-            >
-              Risk Engine
-            </a>
-            <a
-              href="#live-mobile-monitor"
-              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors flex items-center gap-1.5"
-            >
-              <FileSearch className="w-3.5 h-3.5 text-purple-400" />
-              <span>{t("nav_lookup")}</span>
-            </a>
-            <a
-              href="#live-mobile-monitor"
-              className="fs-focus-nav px-3 py-1.5 rounded-full bg-[#101729] border border-[#1e2a45] hover:border-purple-500/50 transition-colors"
-            >
-              {t("nav_connectors")}
-            </a>
-          </nav>
 
           <div className="flex flex-wrap items-center justify-end gap-2 fs-focus-group">
             {!isPhoneMode && (

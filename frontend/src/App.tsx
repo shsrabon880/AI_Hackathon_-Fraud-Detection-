@@ -124,7 +124,7 @@ const ProtectedShell: React.FC = () => {
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Desktop Top Utility Bar: Device Mode Switcher + Theme + Language Selector + Real-Time Notification Center */}
           {!isPhoneMode && (
-            <div className="flex h-12 px-6 border-b border-[#141b2e] bg-[#080c17]/75 items-center justify-between gap-3">
+            <div className="relative z-30 flex h-12 px-6 border-b border-[#141b2e] bg-[#080c17]/75 items-center justify-between gap-3">
               <span className="fs-entry-welcome text-xs font-semibold text-slate-200 tracking-wide flex items-center gap-2">
                 {justLoggedIn ? (
                   <>
@@ -171,7 +171,7 @@ const ProtectedShell: React.FC = () => {
           )}
 
           <main
-            className={`fs-entry-canvas flex-1 min-w-0 overflow-y-auto ${
+            className={`relative z-10 fs-entry-canvas flex-1 min-w-0 overflow-y-auto ${
               isPhoneMode ? "px-3.5 pt-[98px] pb-24" : "p-5 lg:p-6"
             }`}
           >
