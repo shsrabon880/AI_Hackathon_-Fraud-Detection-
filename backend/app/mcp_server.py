@@ -5,6 +5,7 @@ tools over stdio, Streamable HTTP, SSE (legacy), and WebSocket transports.
 """
 
 import argparse
+import hmac
 import json
 from typing import Any
 
@@ -15,8 +16,46 @@ from app.api.v1.recipient_intel import (
     DEMO_BANK_ACCOUNTS,
     _normalize_bd_phone,
 )
+from app.core.config import get_settings
+from app.core.security import decode_token
+from app.db.database import SessionLocal
+from app.models.models import UserSession
 
 mcp = MCPServer("FinSphere-FraudShield-MCP")
+
+
+def verify_mcp_bearer_token(token: str | None) -> bool:
+    """Validate an MCP transport bearer credential against MCP_AUTH_TOKEN or an active JWT session."""
+    raw = (token or "").strip()
+    if not raw:
+        return False
+    settings = get_settings()
+    configured = (settings.MCP_AUTH_TOKEN or "").strip()
+    if configured and hmac.compare_digest(raw, configured):
+        return True
+    payload = decode_token(raw)
+    if not payload or payload.get("type") != "access":
+        return False
+    jti = payload.get("jti")
+    sub = payload.get("sub")
+    if not jti or not sub:
+        return False
+    db = SessionLocal()
+    try:
+        session = (
+            db.query(UserSession)
+            .filter(
+                UserSession.session_token_jti == jti,
+                UserSession.user_id == int(sub),
+                UserSession.status == "active",
+            )
+            .first()
+        )
+        return session is not None
+    except Exception:
+        return False
+    finally:
+        db.close()
 
 
 @mcp.tool()
@@ -181,7 +220,22 @@ def handle_mcp_websocket_message(raw: str) -> str | None:
                 "id": req_id,
                 "error": {"code": -32601, "message": f"Unknown tool: {name}"},
             })
-        result = meta["fn"](**args)
+        if not isinstance(args, dict):
+            return json.dumps({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid tool arguments object."},
+            })
+        allowed_keys = set(meta.get("inputSchema", {}).get("properties", {}).keys())
+        filtered_args = {k: v for k, v in args.items() if k in allowed_keys}
+        try:
+            result = meta["fn"](**filtered_args)
+        except (TypeError, ValueError):
+            return json.dumps({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid tool parameter values."},
+            })
         return json.dumps({
             "jsonrpc": "2.0",
             "id": req_id,

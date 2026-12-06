@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Activity, Database, RefreshCw, Server } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 
 interface ServiceItem {
@@ -29,6 +30,7 @@ interface StorageTargetStatus {
 }
 
 export const ServicesPage: React.FC = () => {
+  const { user } = useAuth();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [storageTargets, setStorageTargets] = useState<StorageTargetStatus[]>([]);
 
@@ -94,14 +96,16 @@ export const ServicesPage: React.FC = () => {
                 <Activity className="w-3.5 h-3.5 text-emerald-400" />
                 {new Date(s.last_run_at).toLocaleString()}
               </span>
-              <button
-                type="button"
-                onClick={() => runCheck(s.service_name)}
-                className="px-2.5 py-1 rounded bg-[#141c30] hover:bg-[#1e2a45] border border-[#243252] text-slate-200 flex items-center gap-1"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>Health Check</span>
-              </button>
+              {user?.role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => runCheck(s.service_name)}
+                  className="px-2.5 py-1 rounded bg-[#141c30] hover:bg-[#1e2a45] border border-[#243252] text-slate-200 flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Health Check</span>
+                </button>
+              )}
             </div>
           </div>
         ))}

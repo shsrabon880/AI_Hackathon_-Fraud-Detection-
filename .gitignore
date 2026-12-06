@@ -3,15 +3,24 @@ __pycache__/
 *.py[cod]
 .venv/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 .env
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 
 # Node
 node_modules/
 dist/
 .env.local
 
-# Logs & uploads
+# Logs, data vaults & uploads
 backend/logs/
 backend/uploads/
+backend/data/
+*.log
 .tools/
+srabon.txt.txt

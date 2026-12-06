@@ -126,3 +126,35 @@ def get_nosql_status() -> Dict[str, Any]:
         "mongodb_connected": mongo_connected,
         "local_documents": local_docs,
     }
+
+
+def purge_user_nosql_documents(user_id: int) -> int:
+    """Delete all user-scoped telemetry documents from MongoDB and local NDJSON stores."""
+    removed = 0
+    mongo_db = _get_mongo_db()
+    if mongo_db is not None:
+        for coll in ("fraud_telemetry", "statement_imports"):
+            try:
+                res = mongo_db[coll].delete_many({"user_id": user_id})
+                removed += int(res.deleted_count or 0)
+            except Exception:
+                pass
+
+    settings = get_settings()
+    base = Path(settings.LOCAL_NOSQL_DIR)
+    if base.exists():
+        for file_path in base.glob("*.jsonl"):
+            kept: List[str] = []
+            for line in file_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    doc = json.loads(line)
+                    if doc.get("user_id") == user_id:
+                        removed += 1
+                        continue
+                except json.JSONDecodeError:
+                    pass
+                kept.append(line)
+            file_path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+    return removed

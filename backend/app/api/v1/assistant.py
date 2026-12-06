@@ -1,5 +1,7 @@
+import ast
 from datetime import datetime, timezone
 import json
+import operator
 import re
 from typing import Any
 
@@ -328,6 +330,68 @@ def _format_live_transaction_analysis(tx: dict[str, Any], lang: str) -> str:
     )
 
 
+def _mask_ip_for_external_llm(ip: str | None) -> str | None:
+    if not ip:
+        return None
+    parts = ip.strip().split(".")
+    if len(parts) == 4:
+        return f"{parts[0]}.{parts[1]}.{parts[2]}.xxx"
+    return "masked"
+
+
+def _sanitize_live_ctx_for_external_llm(live_ctx: dict[str, Any]) -> dict[str, Any]:
+    """Strip unnecessary personal identifiers (email, full name, full IP) before sending context to cloud LLMs."""
+    sanitized = json.loads(json.dumps(live_ctx))
+    user_info = sanitized.get("user")
+    if isinstance(user_info, dict):
+        user_info.pop("email", None)
+        user_info["full_name"] = user_info.get("user_code") or "Authenticated User"
+    latest_tx = sanitized.get("latest_inspected_transaction")
+    if isinstance(latest_tx, dict) and latest_tx.get("ip_address"):
+        latest_tx["ip_address"] = _mask_ip_for_external_llm(latest_tx.get("ip_address"))
+    return sanitized
+
+
+_ALLOWED_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+_ALLOWED_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+
+
+def _eval_ast_node(node: ast.AST) -> float:
+    if isinstance(node, ast.Expression):
+        return _eval_ast_node(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in _ALLOWED_BIN_OPS:
+        left = _eval_ast_node(node.left)
+        right = _eval_ast_node(node.right)
+        if isinstance(node.op, ast.Div) and right == 0:
+            raise ZeroDivisionError("Division by zero")
+        res = _ALLOWED_BIN_OPS[type(node.op)](left, right)
+        if abs(res) > 1e12:
+            raise ValueError("Result exceeds safe arithmetic bounds")
+        return res
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _ALLOWED_UNARY_OPS:
+        return _ALLOWED_UNARY_OPS[type(node.op)](_eval_ast_node(node.operand))
+    raise ValueError("Unsupported expression node")
+
+
+def _safe_eval_arithmetic(expr: str) -> float:
+    """Safely evaluate basic +-*/ arithmetic expressions via AST without Python eval()."""
+    if len(expr) > 80:
+        raise ValueError("Expression too long")
+    tree = ast.parse(expr, mode="eval")
+    val = _eval_ast_node(tree)
+    return int(val) if val.is_integer() else round(val, 6)
+
+
 def _call_external_llm_if_configured(
     user_message: str,
     lang: str,
@@ -364,8 +428,8 @@ def _call_external_llm_if_configured(
         f"3. Reply in the language requested/used by the user (detected language code: '{lang}'). Use clean Markdown headings and bullet points.\n\n"
         f"=== VERIFIED FRAUDSHIELD KNOWLEDGE BASE ===\n"
         + "\n\n".join(kb_context_blocks)
-        + f"\n\n=== CURRENT AUTHENTICATED USER'S AUTHORIZED LIVE DATA ===\n"
-        + json.dumps(live_ctx, ensure_ascii=False, indent=2)
+        + f"\n\n=== CURRENT AUTHENTICATED USER'S AUTHORIZED LIVE DATA (PII-MINIMIZED) ===\n"
+        + json.dumps(_sanitize_live_ctx_for_external_llm(live_ctx), ensure_ascii=False, indent=2)
     )
 
     chat_messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
@@ -638,7 +702,7 @@ def _answer_general_or_conversational_query(
         expr = math_match.group(1).strip()
         if re.match(r"^[\d\.\s\+\-\*\/\(\)]+$", expr):
             try:
-                val = eval(expr, {"__builtins__": {}}, {})
+                val = _safe_eval_arithmetic(expr)
                 ans = (
                     f"### গাণিতিক ফলাফল\n`{expr} = {val}`"
                     if lang == "bn"

@@ -45,7 +45,12 @@ class Settings(BaseSettings):
     # Security defaults
     MAX_UPLOAD_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB max statement upload
     DEFAULT_RATE_LIMIT_PER_MIN: int = 120
-    LOGIN_RATE_LIMIT_PER_MIN: int = 15
+    LOGIN_RATE_LIMIT_PER_MIN: int = 5
+    PASSWORD_RESET_RATE_LIMIT_PER_HOUR: int = 3
+    SEED_DEMO_DATA: bool = True
+    DEMO_ADMIN_PASSWORD: str = ""
+    DEMO_USER_PASSWORD: str = ""
+    MCP_AUTH_TOKEN: str = ""
 
     # Workflow Automation Webhooks (n8n, Zapier, Make)
     N8N_WEBHOOK_URL: str = ""
@@ -71,7 +76,7 @@ class Settings(BaseSettings):
     NEO4J_USER: str = "neo4j"
     NEO4J_PASSWORD: str = ""
     NEO4J_DATABASE: str = "neo4j"
-    ALLOW_TUNNEL_ORIGINS: bool = True
+    ALLOW_TUNNEL_ORIGINS: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -80,14 +85,35 @@ class Settings(BaseSettings):
     )
 
     @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() == "production"
+
+    @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
     @property
     def tunnel_origin_regex(self) -> str | None:
-        if not self.ALLOW_TUNNEL_ORIGINS:
+        if self.is_production or not self.ALLOW_TUNNEL_ORIGINS:
             return None
         return r"^https://.*\.(pinggy\.link|pinggy\.io|serveo\.net|serveousercontent\.com|loca\.lt|trycloudflare\.com|ngrok-free\.app)$"
+
+    def validate_production_readiness(self) -> None:
+        """Fail fast at startup if production runs with unsafe/missing secrets or CORS wildcards."""
+        if not self.is_production:
+            return
+        weak_secrets = {
+            "",
+            "dev-secret-change-in-production-min-32-chars",
+            "replace-with-64-char-random-secret-key",
+        }
+        secret = (self.SECRET_KEY or "").strip()
+        if secret in weak_secrets or len(secret) < 32:
+            raise RuntimeError("SECURITY ERROR: Production requires a strong SECRET_KEY (>= 32 random chars).")
+        if not (self.DATABASE_URL or "").strip():
+            raise RuntimeError("SECURITY ERROR: DATABASE_URL must be configured in production.")
+        if "*" in self.cors_origins:
+            raise RuntimeError("SECURITY ERROR: Wildcard CORS origin ('*') is forbidden in production.")
 
 
 @lru_cache

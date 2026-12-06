@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, verify_csrf_if_cookie_auth, write_audit_log
+from app.api.deps import check_rate_limit, get_current_user, require_roles, verify_csrf_if_cookie_auth, write_audit_log
 from app.db.database import get_db
 from app.models.models import ServiceHealth, User
 from app.services.automation_dispatcher import get_workflow_automation_status
@@ -34,10 +34,11 @@ def list_services(user: User = Depends(get_current_user), db: Session = Depends(
 @router.post("/{service_name}/check")
 def run_service_check(
     service_name: str,
-    user: User = Depends(get_current_user),
+    admin: User = Depends(require_roles("admin")),
     _=Depends(verify_csrf_if_cookie_auth),
     db: Session = Depends(get_db),
 ):
+    check_rate_limit(f"svc_check:{admin.id}", max_requests=30, window_seconds=60)
     svc = db.query(ServiceHealth).filter(ServiceHealth.service_name == service_name).first()
     if not svc:
         raise HTTPException(status_code=404, detail="Service not found.")
@@ -47,8 +48,8 @@ def run_service_check(
     db.commit()
     write_audit_log(
         db,
-        user_id=user.id,
-        actor_email=user.email,
+        user_id=admin.id,
+        actor_email=admin.email,
         action="SERVICE_HEALTH_CHECKED",
         resource_type="service",
         resource_id=service_name,

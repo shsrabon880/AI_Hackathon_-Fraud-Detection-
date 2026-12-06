@@ -20,6 +20,14 @@ else:
     engine_kwargs["pool_size"] = 10
     engine_kwargs["max_overflow"] = 20
     engine_kwargs["pool_recycle"] = 1800
+    if (
+        settings.is_production
+        and "postgres" in db_url.lower()
+        and "sslmode=" not in db_url.lower()
+        and "localhost" not in db_url.lower()
+        and "127.0.0.1" not in db_url
+    ):
+        engine_kwargs["connect_args"] = {"sslmode": "require"}
 
 engine = create_engine(db_url, **engine_kwargs)
 

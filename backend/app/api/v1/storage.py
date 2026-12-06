@@ -1,3 +1,5 @@
+import os
+import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -98,10 +100,14 @@ def download_stored_object(
     data = read_object_artifact_bytes(artifact)
     if data is None:
         raise HTTPException(status_code=404, detail="Object payload missing from storage backend.")
+    safe_download_name = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(artifact.original_filename or "artifact.bin"))[:100] or "artifact.bin"
     return Response(
         content=data,
         media_type=artifact.content_type or "application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{artifact.original_filename}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_download_name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

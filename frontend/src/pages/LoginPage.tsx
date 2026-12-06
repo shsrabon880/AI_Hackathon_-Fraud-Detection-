@@ -30,10 +30,10 @@ export const LoginPage: React.FC = () => {
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("srabon@finsphere.ai");
+  const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [country, setCountry] = useState("Bangladesh");
-  const [password, setPassword] = useState("FraudShield#2026");
+  const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [mfaCode, setMfaCode] = useState("");
@@ -87,14 +87,10 @@ export const LoginPage: React.FC = () => {
     setNotice(null);
     if (target === "register") {
       setMfaRequired(false);
-      if (email === "srabon@finsphere.ai") {
-        setEmail("");
-        setPassword("");
-        setConfirmPassword("");
-      }
-    } else if (target === "login" && !email) {
-      setEmail("srabon@finsphere.ai");
-      setPassword("FraudShield#2026");
+      setPassword("");
+      setConfirmPassword("");
+    } else if (target === "login") {
+      setPassword("");
     }
     authCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     window.setTimeout(() => emailInputRef.current?.focus(), 200);

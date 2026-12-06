@@ -45,14 +45,23 @@ from app.core.security import (
 from app.db.database import get_db
 from app.db.seed import ensure_user_connectors
 from app.models.models import (
+    AuditLog,
+    AvatarStorageBlob,
     Connector,
     Device,
+    FraudIncidentReport,
+    IncidentReportBlob,
+    ObjectArtifact,
     PasswordResetOTP,
+    RecipientSearchHistory,
     SecurityPolicy,
     SignupEmailOTP,
     User,
+    UserConnectedAccount,
     UserSession,
 )
+from app.services.nosql_store import purge_user_nosql_documents
+from app.services.object_store import delete_raw_object
 from app.services.avatar_service import (
     MAX_AVATAR_BYTES,
     build_avatar_url,
@@ -568,10 +577,13 @@ def login(
 
 @router.post("/refresh")
 def refresh_access_token(
+    request: Request,
     response: Response,
     refresh_cookie: str | None = Cookie(default=None, alias="fs_refresh_token"),
     db: Session = Depends(get_db),
 ):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    check_rate_limit(f"refresh:{client_ip}", max_requests=30, window_seconds=60)
     if not refresh_cookie:
         raise HTTPException(status_code=401, detail="Refresh token missing.")
     payload = decode_token(refresh_cookie)
@@ -635,7 +647,16 @@ def get_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)
 
 
 @router.post("/mfa/setup")
-def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def mfa_setup(
+    user: User = Depends(get_current_user),
+    _=Depends(verify_csrf_if_cookie_auth),
+    db: Session = Depends(get_db),
+):
+    if user.mfa_enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="MFA is already active. Disable existing MFA before configuring a new authenticator secret.",
+        )
     secret = generate_totp_secret()
     user.mfa_secret_encrypted = encrypt_sensitive(secret)
     db.commit()
@@ -689,7 +710,11 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
     """Issue a hashed 6-digit password reset OTP via email without leaking account existence."""
     client_ip = request.client.host if request.client else "127.0.0.1"
     email_norm = payload.email.strip().lower()
-    check_rate_limit(f"forgot_pw:{client_ip}:{email_norm}", max_requests=6, window_seconds=60)
+    check_rate_limit(
+        f"forgot_pw:{client_ip}",
+        max_requests=settings.PASSWORD_RESET_RATE_LIMIT_PER_HOUR,
+        window_seconds=3600,
+    )
 
     user = db.query(User).filter(User.email == email_norm).first()
     if user and user.email_verified:
@@ -722,7 +747,11 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
 def reset_password(payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
     client_ip = request.client.host if request.client else "127.0.0.1"
     email_norm = payload.email.strip().lower()
-    check_rate_limit(f"reset_pw:{client_ip}:{email_norm}", max_requests=10, window_seconds=60)
+    check_rate_limit(
+        f"reset_pw:{client_ip}",
+        max_requests=max(5, settings.PASSWORD_RESET_RATE_LIMIT_PER_HOUR * 2),
+        window_seconds=3600,
+    )
 
     if payload.confirm_password is not None and payload.new_password != payload.confirm_password:
         raise HTTPException(status_code=400, detail="New password and confirm password do not match.")
@@ -884,16 +913,24 @@ def get_public_avatar(avatar_token: str, db: Session = Depends(get_db)):
 @router.post("/change-password")
 def change_password(
     payload: ChangePasswordRequest,
-    user: User = Depends(get_current_user),
+    pair=Depends(get_current_session_and_user),
     _=Depends(verify_csrf_if_cookie_auth),
     db: Session = Depends(get_db),
 ):
+    user, current_session = pair
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=403, detail="Current password is incorrect.")
     if payload.confirm_password is not None and payload.new_password != payload.confirm_password:
         raise HTTPException(status_code=400, detail="New password and confirm password do not match.")
 
+    now = datetime.now(timezone.utc)
     user.password_hash = hash_password(payload.new_password)
+    # Revoke all other active sessions whenever the account password changes
+    db.query(UserSession).filter(
+        UserSession.user_id == user.id,
+        UserSession.id != current_session.id,
+        UserSession.status == "active",
+    ).update({"status": "revoked", "revoked_at": now})
     db.commit()
     write_audit_log(db, user_id=user.id, actor_email=user.email, action="PASSWORD_CHANGED", resource_type="user", resource_id=str(user.id))
     return {"message": "Password updated successfully."}
@@ -909,12 +946,38 @@ def delete_own_account(
 ):
     if not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=403, detail="Password verification failed.")
-    actor_email = user.email
     uid = user.id
     remove_user_avatar(db, user=user)
-    write_audit_log(db, user_id=uid, actor_email=actor_email, action="ACCOUNT_DELETED", resource_type="user", resource_id=str(uid))
+
+    # Purge stored object artifacts, blobs, incident PDFs, and NoSQL telemetry
+    for art in db.query(ObjectArtifact).filter(ObjectArtifact.user_id == uid).all():
+        delete_raw_object(art.object_key, storage_backend=art.storage_backend)
+        db.delete(art)
+    for rep in db.query(FraudIncidentReport).filter(FraudIncidentReport.user_id == uid).all():
+        delete_raw_object(rep.pdf_object_key)
+        db.delete(rep)
+    db.query(AvatarStorageBlob).filter(AvatarStorageBlob.user_id == uid).delete()
+    db.query(IncidentReportBlob).filter(IncidentReportBlob.user_id == uid).delete()
+    db.query(RecipientSearchHistory).filter(RecipientSearchHistory.user_id == uid).delete()
+    db.query(UserConnectedAccount).filter(UserConnectedAccount.user_id == uid).delete()
+    purge_user_nosql_documents(uid)
+
+    # Anonymize retained audit records so zero personal email/PII remains after deletion
+    db.query(AuditLog).filter(AuditLog.user_id == uid).update(
+        {"user_id": None, "actor_email": "deleted-user@anonymized.local", "details_json": "{}"}
+    )
+    db.commit()
+
     db.delete(user)
     db.commit()
+    write_audit_log(
+        db,
+        user_id=None,
+        actor_email="deleted-user@anonymized.local",
+        action="ACCOUNT_DELETED",
+        resource_type="user",
+        resource_id="anonymized",
+    )
     response.delete_cookie("fs_access_token")
     response.delete_cookie("fs_refresh_token")
     response.delete_cookie("fs_csrf_token")

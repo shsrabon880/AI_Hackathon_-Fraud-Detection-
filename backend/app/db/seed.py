@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.agents.orchestrator import run_agentic_decision_workflow
+from app.core.config import get_settings
 from app.core.security import encrypt_sensitive, hash_password
 from app.data.banking_directory import seed_global_banking_directory
 from app.ml.risk_engine import score_transaction
@@ -212,9 +213,17 @@ def seed_initial_data(db: Session) -> None:
     # Always keep the verified Global Banking Directory up to date
     seed_global_banking_directory(db)
 
-    # 3. Demo Users (Admin + Standard User for strict isolation testing)
+    # 3. Demo Users (Admin + Standard User — skipped in production unless explicitly opted in with env passwords)
+    settings = get_settings()
+    if settings.is_production and not (settings.DEMO_ADMIN_PASSWORD.strip() and settings.DEMO_USER_PASSWORD.strip()):
+        return
+    if not settings.SEED_DEMO_DATA:
+        return
     if db.query(User).count() > 0:
         return
+
+    admin_pwd = settings.DEMO_ADMIN_PASSWORD.strip() or "FraudShield#2026"
+    user_pwd = settings.DEMO_USER_PASSWORD.strip() or "AyeshaSafe#2026"
 
     admin_user = User(
         user_code="USR-1001",
@@ -223,7 +232,7 @@ def seed_initial_data(db: Session) -> None:
         phone_number="+8801782670589",
         country="Bangladesh",
         preferred_language="en",
-        password_hash=hash_password("FraudShield#2026"),
+        password_hash=hash_password(admin_pwd),
         role="admin",
         status="active",
         email_verified=True,
@@ -238,7 +247,7 @@ def seed_initial_data(db: Session) -> None:
         phone_number="+8801858500761",
         country="Bangladesh",
         preferred_language="en",
-        password_hash=hash_password("AyeshaSafe#2026"),
+        password_hash=hash_password(user_pwd),
         role="user",
         status="active",
         email_verified=True,

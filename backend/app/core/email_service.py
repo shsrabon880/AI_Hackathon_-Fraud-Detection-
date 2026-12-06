@@ -1,6 +1,7 @@
 """Real email delivery service for Sign-Up OTP and Password Reset OTP verification."""
 
 from email.message import EmailMessage
+import html
 import logging
 import smtplib
 import httpx
@@ -95,15 +96,20 @@ def _dispatch_email(recipient_email: str, subject: str, text_body: str, html_bod
 
 
 def _otp_html(title: str, subtitle: str, full_name: str, intro: str, otp_code: str, expiry_mins: int) -> str:
+    safe_title = html.escape(title)
+    safe_subtitle = html.escape(subtitle)
+    safe_name = html.escape(full_name)
+    safe_intro = html.escape(intro)
+    safe_otp = html.escape(otp_code)
     return (
         "<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;"
         "background:#0d1322;color:#e2e8f0;padding:28px;border-radius:12px;border:1px solid #1d2842;\">"
-        f"<h2 style=\"margin:0 0 8px;color:#ffffff;\">{title}</h2>"
-        f"<p style=\"margin:0 0 18px;color:#a78bfa;font-size:12px;letter-spacing:1px;\">{subtitle}</p>"
-        f"<p>Hello <strong>{full_name}</strong>,</p>"
-        f"<p>{intro}</p>"
+        f"<h2 style=\"margin:0 0 8px;color:#ffffff;\">{safe_title}</h2>"
+        f"<p style=\"margin:0 0 18px;color:#a78bfa;font-size:12px;letter-spacing:1px;\">{safe_subtitle}</p>"
+        f"<p>Hello <strong>{safe_name}</strong>,</p>"
+        f"<p>{safe_intro}</p>"
         f"<div style=\"margin:20px 0;padding:16px;background:#080d1a;border:1px solid #4c3599;"
-        f"border-radius:8px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;color:#ffffff;\">{otp_code}</div>"
+        f"border-radius:8px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;color:#ffffff;\">{safe_otp}</div>"
         f"<p style=\"font-size:13px;color:#94a3b8;\">This one-time code expires in {expiry_mins} minutes. Never share this code with anyone.</p>"
         "</div>"
     )

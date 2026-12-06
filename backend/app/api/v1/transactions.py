@@ -484,6 +484,13 @@ def list_transactions(
     }
 
 
+def _csv_safe_cell(val: object) -> object:
+    """Neutralize CSV/spreadsheet formula injection prefixes (=, +, -, @, tab, CR)."""
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{val}"
+    return val
+
+
 @router.get("/export/csv")
 def export_transactions_csv(
     range: str = Query(default="all", pattern="^(7d|30d|all)$"),
@@ -516,23 +523,23 @@ def export_transactions_csv(
     for t in items:
         ts = _normalize_dt(t.tx_timestamp)
         writer.writerow([
-            t.tx_ref,
+            _csv_safe_cell(t.tx_ref),
             ts.strftime("%Y-%m-%d"),
             ts.strftime("%H:%M:%S UTC"),
             t.amount,
-            t.currency,
-            t.tx_type,
-            t.sender_name,
-            t.recipient_name,
-            t.recipient_account_masked,
-            t.source_institution,
-            t.dest_institution or "N/A",
-            t.status,
-            t.device_label,
-            t.ip_address or "Not Available",
-            t.location_label or "Not Available",
+            _csv_safe_cell(t.currency),
+            _csv_safe_cell(t.tx_type),
+            _csv_safe_cell(t.sender_name),
+            _csv_safe_cell(t.recipient_name),
+            _csv_safe_cell(t.recipient_account_masked),
+            _csv_safe_cell(t.source_institution),
+            _csv_safe_cell(t.dest_institution or "N/A"),
+            _csv_safe_cell(t.status),
+            _csv_safe_cell(t.device_label),
+            _csv_safe_cell(t.ip_address or "Not Available"),
+            _csv_safe_cell(t.location_label or "Not Available"),
             t.risk_score,
-            t.risk_level,
+            _csv_safe_cell(t.risk_level),
             "DEMO DATA" if t.is_demo_data else "USER IMPORTED",
         ])
 
@@ -832,6 +839,8 @@ def create_and_score_transaction(
 ):
     t0 = time.perf_counter()
     tx_ref = f"TX-{secrets.token_hex(4).upper()}"
+    # Never allow client-supplied risk score overrides in production
+    effective_simulated = None if settings.is_production else payload.simulated_risk_score
     tx, dev = _evaluate_and_store_tx(
         db,
         user=user,
@@ -850,8 +859,8 @@ def create_and_score_transaction(
         location_label=payload.location_label,
         latitude=payload.latitude,
         longitude=payload.longitude,
-        is_demo_data=payload.simulated_risk_score is not None,
-        simulated_risk_score=payload.simulated_risk_score,
+        is_demo_data=effective_simulated is not None,
+        simulated_risk_score=effective_simulated,
     )
     elapsed_ms = max(4, round((time.perf_counter() - t0) * 1000, 1))
     write_audit_log(
