@@ -12,6 +12,7 @@ import {
 import { api, API_BASE } from "../services/api";
 import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
 import { startFraudAlarm, stopFraudAlarm, unlockAudio } from "../utils/alarmAudio";
+import { parseServerDate } from "../utils/dateTime";
 import { classifyRiskCategory, isCriticalRisk } from "../utils/riskClassification";
 
 export interface EvaluatedTxResult {
@@ -177,7 +178,7 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         items.forEach((n) => {
           seenNotifIdsRef.current.add(n.id);
           // Also ignore old history on initial mount; surface only brand-new (< 8s) unread events
-          const createdMs = Date.parse(n.created_at);
+          const createdMs = parseServerDate(n.created_at)?.getTime() ?? Number.NaN;
           if (!n.is_read && !Number.isNaN(createdMs) && nowMs - createdMs <= 8000 && n.tx_ref) {
             const score = Number(n.risk_score ?? 0);
             const crit = isCriticalRisk(score);
@@ -402,9 +403,8 @@ export const RiskDecisionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     async (res: EvaluatedTxResult) => {
       setLastUpdateTick((t) => t + 1);
       const critical = isCriticalRisk(res.risk_score);
-      const deadlineMs = res.auto_reject_deadline
-        ? Date.parse(res.auto_reject_deadline)
-        : Date.now() + 5000;
+      const parsedDeadline = parseServerDate(res.auto_reject_deadline)?.getTime();
+      const deadlineMs = parsedDeadline ?? Date.now() + 5000;
 
       if (critical) {
         enqueuePopup({

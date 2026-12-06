@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     Boolean,
     Column,
-    DateTime,
+    DateTime as _SADateTime,
     Float,
     ForeignKey,
     Integer,
@@ -12,8 +12,36 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
+from sqlalchemy.types import TypeDecorator
 
 from app.db.database import Base
+
+
+class UTCDateTime(TypeDecorator):
+    """Normalize DateTime columns to timezone-aware UTC across SQLite and PostgreSQL."""
+
+    impl = _SADateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if isinstance(value, str):
+            return value
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    def process_result_value(self, value, dialect):
+        if value is None or isinstance(value, str):
+            return value
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+
+def DateTime(timezone: bool = True):  # noqa: N802
+    return UTCDateTime()
 
 
 def utcnow() -> datetime:

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Info, MonitorSmartphone } from "lucide-react";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 
 interface DeviceItem {
   id: number;
@@ -96,7 +97,7 @@ export const DevicesPage: React.FC = () => {
                       Risk {d.risk_score}/100 ({d.risk_classification})
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Last active: {new Date(d.last_active_at).toLocaleString()}
+                      Last active: {formatLocalDateTime(d.last_active_at)}
                     </div>
                   </div>
 
@@ -165,7 +166,7 @@ export const DevicesPage: React.FC = () => {
                         key={idx}
                         className="px-2.5 py-1 rounded bg-[#121a2e] border border-[#1d2842] text-slate-300"
                       >
-                        {new Date(h.time).toLocaleString()} · {h.ip} ({h.location}) ·{" "}
+                        {formatLocalDateTime(h.time)} · {h.ip} ({h.location}) ·{" "}
                         <strong>{h.result}</strong>
                       </span>
                     ))}

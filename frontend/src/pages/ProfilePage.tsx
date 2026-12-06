@@ -27,6 +27,7 @@ import { AuthUser, useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LangCode, SUPPORTED_LANGUAGES } from "../i18n/translations";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 import {
   AGREEMENT_SECTIONS_KEYS,
   OPTIONAL_PERMISSION_CARDS,
@@ -855,7 +856,7 @@ export const ProfilePage: React.FC = () => {
                     {item.notes && <div className="text-slate-400">{item.notes}</div>}
                   </div>
                   <div className="text-[11px] font-mono text-slate-500 shrink-0">
-                    {item.created_at ? new Date(item.created_at).toLocaleString() : ""}
+                    {item.created_at ? formatLocalDateTime(item.created_at) : ""}
                   </div>
                 </div>
               ))}

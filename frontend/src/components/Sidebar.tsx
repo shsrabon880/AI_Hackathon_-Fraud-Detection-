@@ -246,24 +246,24 @@ export const Sidebar: React.FC = () => {
       {/* Mobile Top Header Bar (Phone Mode) */}
       {isPhoneMode && (
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-[#120f24]/95 backdrop-blur-md border-b border-[#231d42]">
-        <div className="h-12 px-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="h-12 px-2.5 sm:px-3 flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open Navigation Menu"
               className="p-1.5 rounded-lg bg-[#1b1635] text-slate-200 hover:text-white shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center shrink-0">
-                <Cpu className="w-4 h-4 text-[#a78bfa]" />
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#2e2259] border border-[#5b43b8]/40 flex items-center justify-center shrink-0">
+                <Cpu className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#a78bfa]" />
               </div>
-              <span className="text-sm font-bold text-white whitespace-nowrap">FraudShield</span>
+              <span className="text-[13px] sm:text-sm font-bold text-white truncate">FraudShield</span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <ThemeToggleButton />
             <LanguageSelector compact />
             <NotificationCenter />

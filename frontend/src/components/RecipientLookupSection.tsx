@@ -22,6 +22,7 @@ import {
 import { useRiskDecision } from "../context/RiskDecisionContext";
 import { api } from "../services/api";
 import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
+import { formatLocalDateTime } from "../utils/dateTime";
 import { GoogleGeoMap } from "./GoogleGeoMap";
 import { InstitutionLogo } from "./InstitutionLogo";
 import { RiskGauge } from "./RiskGauge";
@@ -587,7 +588,7 @@ export const RecipientLookupSection: React.FC = () => {
                     First Activity:{" "}
                     <strong className="text-slate-200">
                       {unifiedResult.profile?.first_activity_at
-                        ? new Date(unifiedResult.profile.first_activity_at).toLocaleString()
+                        ? formatLocalDateTime(unifiedResult.profile.first_activity_at)
                         : "Insufficient Information"}
                     </strong>
                   </span>
@@ -595,7 +596,7 @@ export const RecipientLookupSection: React.FC = () => {
                     Recent Activity:{" "}
                     <strong className="text-slate-200">
                       {unifiedResult.profile?.recent_activity_at
-                        ? new Date(unifiedResult.profile.recent_activity_at).toLocaleString()
+                        ? formatLocalDateTime(unifiedResult.profile.recent_activity_at)
                         : "Insufficient Information"}
                     </strong>
                   </span>
@@ -948,7 +949,7 @@ export const RecipientLookupSection: React.FC = () => {
               </div>
               <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                <span>Last Checked: {new Date(phoneData.profile.last_verified_at).toLocaleString()}</span>
+                <span>Last Checked: {formatLocalDateTime(phoneData.profile.last_verified_at, undefined, true)}</span>
               </div>
             </div>
 
@@ -1159,7 +1160,7 @@ export const RecipientLookupSection: React.FC = () => {
               <div>
                 <div className="text-slate-400">Verification Timestamp</div>
                 <div className="text-slate-200 mt-0.5">
-                  {new Date(bankData.verified_at).toLocaleString()}
+                  {formatLocalDateTime(bankData.verified_at, undefined, true)}
                 </div>
               </div>
             </div>
@@ -1331,7 +1332,7 @@ export const RecipientLookupSection: React.FC = () => {
                 {searchHistory.map((h) => (
                   <tr key={h.id} className="hover:bg-[#131b30]">
                     <td className="px-3 py-2.5 text-slate-400">
-                      {h.created_at ? new Date(h.created_at).toLocaleString() : "—"}
+                      {h.created_at ? formatLocalDateTime(h.created_at) : "—"}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-purple-300">{h.search_type}</td>
                     <td className="px-3 py-2.5 font-mono text-white">

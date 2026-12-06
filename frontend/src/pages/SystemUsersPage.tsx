@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ShieldCheck, UserCheck, Users } from "lucide-react";
 import { UserAvatar } from "../components/UserAvatar";
 import { api } from "../services/api";
+import { formatLocalDate, formatLocalDateTime } from "../utils/dateTime";
 
 interface SystemUserItem {
   id: number;
@@ -97,13 +98,13 @@ export const SystemUsersPage: React.FC = () => {
               <div>
                 <div className="text-slate-400">Registered</div>
                 <div className="text-slate-200 mt-0.5">
-                  {new Date(u.created_at).toLocaleDateString()}
+                  {formatLocalDate(u.created_at)}
                 </div>
               </div>
               <div>
                 <div className="text-slate-400">Last Login</div>
                 <div className="text-slate-200 mt-0.5">
-                  {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}
+                  {u.last_login_at ? formatLocalDateTime(u.last_login_at) : "Never"}
                 </div>
               </div>
             </div>

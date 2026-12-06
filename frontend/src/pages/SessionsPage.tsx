@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Activity, LogOut, ShieldAlert, X } from "lucide-react";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 
 interface SessionItem {
   id: number;
@@ -115,10 +116,10 @@ export const SessionsPage: React.FC = () => {
                     <div className="text-[11px] text-slate-400">{s.approx_location}</div>
                   </td>
                   <td className="px-4 py-3 text-slate-300">
-                    {new Date(s.login_at).toLocaleString()}
+                    {formatLocalDateTime(s.login_at, undefined, true)}
                   </td>
                   <td className="px-4 py-3 text-slate-300">
-                    {new Date(s.last_active_at).toLocaleString()}
+                    {formatLocalDateTime(s.last_active_at, undefined, true)}
                   </td>
                   <td className="px-4 py-3">
                     <span

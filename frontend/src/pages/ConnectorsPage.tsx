@@ -26,6 +26,7 @@ import { InstitutionLogo } from "../components/InstitutionLogo";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 import {
   ConnectedAccount,
   DirectoryCountry,
@@ -659,7 +660,7 @@ export const ConnectorsPage: React.FC = () => {
                     <div>
                       <span className="text-slate-400 text-[10.5px] block">Last Sync</span>
                       <span className="text-slate-200 text-[11px]">
-                        {acc.last_sync_at ? new Date(acc.last_sync_at).toLocaleString() : "Never"}
+                        {acc.last_sync_at ? formatLocalDateTime(acc.last_sync_at) : "Never"}
                       </span>
                     </div>
                     <div className="col-span-2">

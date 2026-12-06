@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Activity, Database, RefreshCw, Server } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 
 interface ServiceItem {
   id: number;
@@ -94,7 +95,7 @@ export const ServicesPage: React.FC = () => {
             <div className="flex items-center justify-between pt-2 border-t border-[#182238] text-[11px]">
               <span className="text-slate-400 flex items-center gap-1">
                 <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                {new Date(s.last_run_at).toLocaleString()}
+                {formatLocalDateTime(s.last_run_at, undefined, true)}
               </span>
               {user?.role === "admin" && (
                 <button

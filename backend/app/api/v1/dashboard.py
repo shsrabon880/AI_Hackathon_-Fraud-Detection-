@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta, timezone
 from typing import Optional
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -13,8 +15,44 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 settings = get_settings()
 
 
+_FALLBACK_TZ_OFFSETS = {
+    "Asia/Dhaka": 6,
+    "Europe/Moscow": 3,
+    "Asia/Singapore": 8,
+    "Asia/Shanghai": 8,
+    "Asia/Tokyo": 9,
+    "Asia/Dubai": 4,
+    "Asia/Riyadh": 3,
+    "Asia/Kolkata": 5.5,
+    "Europe/London": 0,
+    "Europe/Berlin": 1,
+    "Europe/Paris": 1,
+    "America/New_York": -5,
+    "America/Toronto": -5,
+    "Australia/Sydney": 11,
+}
+
+
+def _format_live_tz_time(tz_name: str, now_utc: datetime) -> str:
+    """Compute the current real-time clock string in the given IANA timezone."""
+    try:
+        tz = ZoneInfo(tz_name)
+    except Exception:
+        offset_hours = _FALLBACK_TZ_OFFSETS.get(tz_name, 0)
+        tz = timezone(timedelta(hours=offset_hours))
+    local_dt = now_utc.astimezone(tz)
+    offset = local_dt.utcoffset() or timedelta(0)
+    total_mins = int(offset.total_seconds() // 60)
+    sign = "+" if total_mins >= 0 else "-"
+    hh, mm = divmod(abs(total_mins), 60)
+    offset_label = f"UTC{sign}{hh:02d}" + (f":{mm:02d}" if mm else "")
+    return f"{local_dt.strftime('%b %d, %Y %I:%M:%S %p')} ({offset_label})"
+
+
 def _serialize_ip_intel(row: IPIntelligence) -> dict:
     unified_level = classify_risk(row.risk_score)
+    now_utc = datetime.now(timezone.utc)
+    live_local_time = _format_live_tz_time(row.timezone, now_utc)
     return {
         "ip_address": row.ip_address,
         "risk_score": row.risk_score,
@@ -53,9 +91,10 @@ def _serialize_ip_intel(row: IPIntelligence) -> dict:
             "usage_type": row.usage_type,
             "domain": row.domain,
             "timezone": row.timezone,
-            "local_time": row.local_time_label,
+            "local_time": live_local_time,
+            "server_time_utc": now_utc.isoformat(),
             "ip_age": row.ip_age,
-            "last_seen": row.last_seen,
+            "last_seen": f"Live ({now_utc.strftime('%H:%M:%S UTC')})",
         },
         "recommendation": {
             "summary": row.recommendation_summary,

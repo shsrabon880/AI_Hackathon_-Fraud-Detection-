@@ -22,6 +22,7 @@ import { RiskGauge } from "../components/RiskGauge";
 import { UserAvatar } from "../components/UserAvatar";
 import { useAuth } from "../context/AuthContext";
 import { useRiskDecision } from "../context/RiskDecisionContext";
+import { formatLocalTime, formatTimeInZone } from "../utils/dateTime";
 import { api } from "../services/api";
 import { isCriticalRisk } from "../utils/riskClassification";
 
@@ -119,6 +120,12 @@ export const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeIndicator, setActiveIndicator] = useState<string | null>(null);
   const [testingPreset, setTestingPreset] = useState<string | null>(null);
+  const [liveNow, setLiveNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const iv = window.setInterval(() => setLiveNow(new Date()), 1000);
+    return () => window.clearInterval(iv);
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -740,11 +747,15 @@ export const DashboardPage: React.FC = () => {
               ["ASN", intel.detailed_information.asn],
               ["Time Zone", intel.detailed_information.timezone],
               ["ISP / Organization", intel.detailed_information.isp_org],
-              ["Local Time", intel.detailed_information.local_time],
+              [
+                "Local Time",
+                formatTimeInZone(liveNow, intel.detailed_information.timezone) ||
+                  intel.detailed_information.local_time,
+              ],
               ["Connection Type", intel.detailed_information.connection_type],
               ["IP Age", intel.detailed_information.ip_age],
               ["Usage Type", intel.detailed_information.usage_type],
-              ["Last Seen", intel.detailed_information.last_seen],
+              ["Last Seen", `Live · ${formatLocalTime(liveNow)}`],
             ].map(([label, value]) => (
               <div
                 key={label}

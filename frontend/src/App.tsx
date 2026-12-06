@@ -1,6 +1,8 @@
-import React, { Suspense, lazy, useEffect } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Clock } from "lucide-react";
 import { DeviceModeSwitcher } from "./components/DeviceModeSwitcher";
+import { CircularVaultTransition } from "./components/CircularVaultTransition";
 import { FraudShieldAssistant } from "./components/FraudShieldAssistant";
 import { LanguageSelector } from "./components/LanguageSelector";
 import { NavbarProfileMenu } from "./components/NavbarProfileMenu";
@@ -15,6 +17,26 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { UserAgreementPage } from "./pages/UserAgreementPage";
+import { formatLocalTime, getBrowserTimeZoneLabel } from "./utils/dateTime";
+
+const LiveClockBadge: React.FC = () => {
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const iv = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(iv);
+  }, []);
+  const tz = getBrowserTimeZoneLabel();
+  return (
+    <div
+      title={`Live Local System Time (${tz})`}
+      className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0d1322] border border-[#1d2842] text-[11px] font-mono text-slate-300"
+    >
+      <Clock className="w-3.5 h-3.5 text-emerald-400" />
+      <span>{formatLocalTime(now)}</span>
+      <span className="text-[10px] text-slate-500">{tz}</span>
+    </div>
+  );
+};
 
 // Route-based code splitting for secondary routes
 const RecipientLookupSection = lazy(() =>
@@ -79,14 +101,6 @@ const ProtectedShell: React.FC = () => {
   const { user, loading, justLoggedIn, clearJustLoggedIn } = useAuth();
   const { isPhoneMode } = useDeviceMode();
 
-  useEffect(() => {
-    if (!justLoggedIn || !user || user.agreement_required) return;
-    const timer = window.setTimeout(() => {
-      clearJustLoggedIn();
-    }, 2200);
-    return () => window.clearTimeout(timer);
-  }, [justLoggedIn, user, clearJustLoggedIn]);
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#060913] flex items-center justify-center text-sm text-slate-400">
@@ -115,9 +129,9 @@ const ProtectedShell: React.FC = () => {
         } ${justLoggedIn ? "fs-vault-entering" : ""}`}
       >
         {justLoggedIn && (
-          <div
-            aria-hidden="true"
-            className="fs-entry-aurora pointer-events-none fixed inset-0 z-40 bg-[radial-gradient(ellipse_at_top_right,rgba(124,58,237,0.22),transparent_55%),radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.14),transparent_50%)]"
+          <CircularVaultTransition
+            userName={user.full_name || firstName}
+            onComplete={clearJustLoggedIn}
           />
         )}
         <Sidebar />
@@ -136,6 +150,7 @@ const ProtectedShell: React.FC = () => {
                 )}
               </span>
               <div className="flex items-center gap-2.5 fs-focus-group">
+                <LiveClockBadge />
                 <div
                   className="fs-focus-nav fs-entry-pill rounded-lg"
                   style={{ "--fs-delay": "95ms" } as React.CSSProperties}

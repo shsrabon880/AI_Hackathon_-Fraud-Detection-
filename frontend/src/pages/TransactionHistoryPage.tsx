@@ -24,10 +24,12 @@ import { useRiskDecision } from "../context/RiskDecisionContext";
 import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
 import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
+import { formatLocalDate, formatLocalTime } from "../utils/dateTime";
 
 interface TxItem {
   id: number;
   tx_ref: string;
+  tx_timestamp?: string;
   date: string;
   time: string;
   amount: number;
@@ -440,8 +442,10 @@ export const TransactionHistoryPage: React.FC = () => {
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-300">
-                      <div>{tx.date}</div>
-                      <div className="text-[11px] text-slate-500">{tx.time}</div>
+                      <div>{tx.tx_timestamp ? formatLocalDate(tx.tx_timestamp) : tx.date}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {tx.tx_timestamp ? formatLocalTime(tx.tx_timestamp) : tx.time}
+                      </div>
                     </td>
                     <td className="px-4 py-3 font-semibold text-white">
                       {tx.currency} {tx.amount.toLocaleString()}

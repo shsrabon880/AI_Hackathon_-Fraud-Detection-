@@ -19,6 +19,7 @@ import { useRiskDecision } from "../context/RiskDecisionContext";
 import { useTheme } from "../context/ThemeContext";
 import { api } from "../services/api";
 import { generateAndDownloadIncidentPdf } from "../services/reportDownloader";
+import { formatLocalDateTime, parseServerDate } from "../utils/dateTime";
 
 /* ---------- 1. Fraud Investigation Center ---------- */
 export const InvestigationPage: React.FC = () => {
@@ -217,7 +218,7 @@ export const AlertsPage: React.FC = () => {
                 <h3 className="text-sm font-bold text-white">{a.title}</h3>
               </div>
               <p className="text-xs text-slate-400">{a.description}</p>
-              <div className="text-[11px] text-slate-500">{new Date(a.created_at).toLocaleString()}</div>
+              <div className="text-[11px] text-slate-500">{formatLocalDateTime(a.created_at)}</div>
             </div>
 
             <div className="flex items-center gap-2 text-xs">
@@ -282,7 +283,7 @@ export const AuditLogsPage: React.FC = () => {
             <tbody className="divide-y divide-[#161f33]">
               {logs.map((l) => (
                 <tr key={l.id} className="hover:bg-[#131b30]">
-                  <td className="px-4 py-3 text-slate-400">{new Date(l.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-slate-400">{formatLocalDateTime(l.created_at, undefined, true)}</td>
                   <td className="px-4 py-3 text-slate-200">{l.actor_email}</td>
                   <td className="px-4 py-3 font-mono text-purple-300">{l.action}</td>
                   <td className="px-4 py-3 text-slate-300">
@@ -364,7 +365,7 @@ export const AnalyticsPage: React.FC = () => {
     const bucketize = (buckets: { label: string; startMs: number; endMs: number }[]) =>
       buckets.map((b) => {
         const matched = txs.filter((t) => {
-          const ts = new Date(t.tx_timestamp).getTime();
+          const ts = parseServerDate(t.tx_timestamp)?.getTime() ?? 0;
           return ts >= b.startMs && ts < b.endMs;
         });
         const normal = matched.filter((t) => t.risk_score < 80).length;
@@ -394,7 +395,7 @@ export const AnalyticsPage: React.FC = () => {
       });
       return {
         series: bucketize(buckets),
-        windowTxs: txs.filter((t) => new Date(t.tx_timestamp).getTime() >= now - dayMs),
+        windowTxs: txs.filter((t) => (parseServerDate(t.tx_timestamp)?.getTime() ?? 0) >= now - dayMs),
       };
     }
 
@@ -412,7 +413,7 @@ export const AnalyticsPage: React.FC = () => {
       });
       return {
         series: bucketize(buckets),
-        windowTxs: txs.filter((t) => new Date(t.tx_timestamp).getTime() >= now - 7 * dayMs),
+        windowTxs: txs.filter((t) => (parseServerDate(t.tx_timestamp)?.getTime() ?? 0) >= now - 7 * dayMs),
       };
     }
 
@@ -429,7 +430,7 @@ export const AnalyticsPage: React.FC = () => {
       });
       return {
         series: bucketize(buckets),
-        windowTxs: txs.filter((t) => new Date(t.tx_timestamp).getTime() >= now - 30 * dayMs),
+        windowTxs: txs.filter((t) => (parseServerDate(t.tx_timestamp)?.getTime() ?? 0) >= now - 30 * dayMs),
       };
     }
 
@@ -447,7 +448,7 @@ export const AnalyticsPage: React.FC = () => {
     });
     return {
       series: bucketize(buckets),
-      windowTxs: txs.filter((t) => new Date(t.tx_timestamp).getTime() >= now - 365 * dayMs),
+      windowTxs: txs.filter((t) => (parseServerDate(t.tx_timestamp)?.getTime() ?? 0) >= now - 365 * dayMs),
     };
   }, [txs, timeframe]);
 

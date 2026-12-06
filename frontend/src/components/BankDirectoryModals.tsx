@@ -16,6 +16,7 @@ import {
   OAuthAuthorizeChallenge,
 } from "../types/connectors";
 import { InstitutionLogo } from "./InstitutionLogo";
+import { formatLocalDateTime } from "../utils/dateTime";
 
 /* ============================================================================
    1. VERIFIED BANK DETAILS MODAL
@@ -529,7 +530,7 @@ export const ConnectedAccountManageModal: React.FC<{
           <div className="col-span-2">
             <span className="text-slate-400 block">Last Successful Sync</span>
             <span className="text-slate-200">
-              {account.last_sync_at ? new Date(account.last_sync_at).toLocaleString() : "Never"}
+              {account.last_sync_at ? formatLocalDateTime(account.last_sync_at) : "Never"}
             </span>
           </div>
         </div>

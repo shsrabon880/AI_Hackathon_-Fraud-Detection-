@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { applyFullDocumentTranslation, PHRASE_TRANSLATIONS } from "../i18n/domTranslator";
 import { LangCode, SUPPORTED_LANGUAGES, TRANSLATIONS } from "../i18n/translations";
 import { api } from "../services/api";
+import { formatLocalDateTime } from "../utils/dateTime";
 import { useAuth } from "./AuthContext";
 
 interface LanguageContextValue {
@@ -114,14 +115,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const formatDate = (iso: string | Date) => {
-    try {
-      return new Intl.DateTimeFormat(lang, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(typeof iso === "string" ? new Date(iso) : iso);
-    } catch {
-      return String(iso);
-    }
+    return formatLocalDateTime(iso, lang === "bn" ? "bn-BD" : lang);
   };
 
   return (

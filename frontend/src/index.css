@@ -1114,40 +1114,232 @@ html[data-theme="light"] .fs-entry-aurora {
   will-change: transform;
 }
 
+/* ============================================================================
+   FinSphere AI – Circular Security Vault Login Transition Keyframes
+   ============================================================================ */
+
+@keyframes fs-vault-ring-cw {
+  0% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(8deg);
+  }
+  52% {
+    transform: rotate(74deg);
+  }
+  100% {
+    transform: rotate(138deg);
+  }
+}
+
+@keyframes fs-vault-dial-ccw {
+  0% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-10deg);
+  }
+  52% {
+    transform: rotate(-98deg);
+  }
+  100% {
+    transform: rotate(-160deg);
+  }
+}
+
+@keyframes fs-vault-arc-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(22deg);
+  }
+  54% {
+    transform: rotate(215deg);
+  }
+  100% {
+    transform: rotate(340deg);
+  }
+}
+
+@keyframes fs-vault-iris-retract {
+  0% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  14% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  30% {
+    transform: rotate(6deg) translate3d(0, -10px, 0);
+    opacity: 1;
+  }
+  55% {
+    transform: rotate(24deg) translate3d(0, -56px, 0);
+    opacity: 0.95;
+  }
+  82% {
+    transform: rotate(38deg) translate3d(0, -112px, 0);
+    opacity: 0.15;
+  }
+  100% {
+    transform: rotate(44deg) translate3d(0, -124px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fs-vault-core-hub {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  49% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  64% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes fs-vault-beacon {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  24% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes fs-vault-branding {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  13% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  65% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0);
+  }
+}
+
+.fs-vault-ring-cw {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-ring-cw 1950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.fs-vault-dial-ccw {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-dial-ccw 1950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.fs-vault-arc-sweep {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-arc-sweep 1950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.fs-vault-iris-retract {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-iris-retract 1900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.fs-vault-core-hub {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-core-hub 1900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.fs-vault-beacon {
+  transform-box: view-box;
+  transform-origin: 210px 210px;
+  animation: fs-vault-beacon 1850ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.fs-vault-branding {
+  animation: fs-vault-branding 1900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 .fs-vault-entering .fs-entry-canvas {
-  animation: fs-vault-canvas 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fs-vault-canvas 700ms cubic-bezier(0.16, 1, 0.3, 1) 1150ms both;
 }
 
 .fs-vault-entering .fs-entry-aurora {
-  animation: fs-vault-aurora 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fs-vault-aurora 900ms cubic-bezier(0.16, 1, 0.3, 1) 1050ms forwards;
 }
 
 .fs-vault-entering .fs-entry-sidebar {
-  animation: fs-vault-sidebar 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fs-vault-sidebar 520ms cubic-bezier(0.16, 1, 0.3, 1) 1200ms both;
 }
 
 .fs-vault-entering .fs-entry-brand {
-  animation: fs-vault-nav-cascade 420ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+  animation: fs-vault-nav-cascade 420ms cubic-bezier(0.22, 1, 0.36, 1) 1220ms both;
 }
 
 .fs-vault-entering .fs-entry-nav {
-  animation: fs-vault-nav-cascade 430ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fs-i, 0) * 34ms + 85ms) both;
+  animation: fs-vault-nav-cascade 430ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fs-i, 0) * 28ms + 1240ms) both;
 }
 
 .fs-vault-entering .fs-entry-footer {
-  animation: fs-vault-nav-cascade 460ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+  animation: fs-vault-nav-cascade 460ms cubic-bezier(0.22, 1, 0.36, 1) 1420ms both;
 }
 
 .fs-vault-entering .fs-entry-welcome {
-  animation: fs-vault-topbar-welcome 540ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+  animation: fs-vault-topbar-welcome 540ms cubic-bezier(0.16, 1, 0.3, 1) 1260ms both;
 }
 
 .fs-vault-entering .fs-entry-pill {
-  animation: fs-vault-pill-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--fs-delay, 140ms) both;
+  animation: fs-vault-pill-pop 440ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fs-delay, 140ms) * 0.4 + 1250ms) both;
 }
 
 .fs-vault-entering .fs-entry-card {
-  animation: fs-vault-card-in 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--fs-delay, 120ms) both;
+  animation: fs-vault-card-in 560ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--fs-delay, 120ms) * 0.45 + 1200ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1172,7 +1364,14 @@ html[data-theme="light"] .fs-entry-aurora {
   .fs-hud-scan,
   .fs-shield-scan,
   .fs-ai-bot-alive,
-  .fs-ai-halo-spin {
+  .fs-ai-halo-spin,
+  .fs-vault-ring-cw,
+  .fs-vault-dial-ccw,
+  .fs-vault-arc-sweep,
+  .fs-vault-iris-retract,
+  .fs-vault-core-hub,
+  .fs-vault-beacon,
+  .fs-vault-branding {
     animation: none !important;
   }
 }

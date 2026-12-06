@@ -17,6 +17,7 @@ import {
   generateAndDownloadIncidentPdf,
   IncidentReportSummary,
 } from "../services/reportDownloader";
+import { formatLocalDateTime } from "../utils/dateTime";
 
 interface ReportDetail extends IncidentReportSummary {
   manifest?: {
@@ -312,7 +313,7 @@ export const IncidentReportsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3 font-mono text-blue-400">{r.incident_ref}</td>
                       <td className="px-4 py-3 text-slate-300">
-                        {new Date(r.created_at).toISOString().replace("T", " ").slice(0, 19)} UTC
+                        {formatLocalDateTime(r.created_at, undefined, true)}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -500,7 +501,7 @@ export const IncidentReportsPage: React.FC = () => {
                     >
                       <span className="font-mono text-sky-300">{a.action}</span>
                       <span className="text-slate-400">{a.actor_email}</span>
-                      <span className="text-slate-400">{new Date(a.created_at).toLocaleString()}</span>
+                      <span className="text-slate-400">{formatLocalDateTime(a.created_at, undefined, true)}</span>
                     </div>
                   ))}
                 </div>
