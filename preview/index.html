@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinSphere AI – FraudShield · Animation Preview</title>
+<style>
+  :root{
+    --bg:#05070f; --panel:#0f1526; --line:rgba(255,255,255,.09);
+    --text:#f1f5f9; --muted:#94a3b8; --cyan:#22d3ee; --indigo:#6366f1;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Segoe UI",Calibri,system-ui,sans-serif;
+    background:radial-gradient(1100px 550px at 50% -12%,#1b2340 0%,#05070f 62%);
+    color:var(--text); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:18px;
+  }
+  header{
+    width:min(96vw,1280px,calc((100vh - 190px) * 16 / 9));
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; min-width:0}
+  .mark{
+    width:30px;height:30px;border-radius:8px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--indigo),var(--cyan));
+    display:grid;place-items:center;font-weight:800;font-size:14px;color:#0b1020;
+  }
+  .brand h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand p{margin:1px 0 0;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .tag{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);
+    border:1px solid rgba(34,211,238,.35); background:rgba(34,211,238,.08);
+    padding:6px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .stage{
+    position:relative; width:min(96vw,1280px,calc((100vh - 190px) * 16 / 9));
+    aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#0b1020;
+    box-shadow:0 30px 80px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.07);
+  }
+  .slide{
+    position:absolute; inset:0; opacity:0;
+    transition:opacity .7s ease;
+    background-size:100% 100%; background-repeat:no-repeat; background-color:#0b1020;
+  }
+  .slide.active{opacity:1; z-index:1}
+  /* exact position of the GIF inside slide 1: x=7.53in y=0.95in w=5.3in on 13.333x7.5 */
+  #radar{
+    position:absolute; left:56.475%; top:12.667%; width:39.75%; height:70.667%;
+    object-fit:contain; pointer-events:none;
+  }
+  .controls{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center}
+  button{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--text);
+    font:600 13px/1 "Segoe UI",sans-serif; padding:10px 14px; border-radius:10px;
+    cursor:pointer; transition:background .15s,border-color .15s,transform .05s;
+  }
+  button:hover{background:#18213a; border-color:rgba(34,211,238,.4)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(135deg,var(--indigo),#4338ca); border-color:transparent}
+  button.primary:hover{background:linear-gradient(135deg,#7c7ff5,#4f46e5)}
+  .counter{
+    font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px;
+    min-width:66px; text-align:center; letter-spacing:.06em;
+  }
+  .dots{display:flex; gap:6px; align-items:center; padding:0 4px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#334155;border:none;padding:0;cursor:pointer;transition:all .2s}
+  .dot:hover{background:#64748b}
+  .dot.on{background:var(--cyan); box-shadow:0 0 8px rgba(34,211,238,.7); transform:scale(1.15)}
+  .hint{font-size:11.5px;color:var(--muted);text-align:center;max-width:900px;line-height:1.55}
+  .hint b{color:#cbd5e1;font-weight:600}
+  .hint a{color:var(--cyan);text-decoration:none}
+  .hint a:hover{text-decoration:underline}
+  @media (max-width:700px){ .brand p{display:none} .tag{display:none} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark">FS</div>
+    <div>
+      <h1>FinSphere AI — FraudShield</h1>
+      <p>Deck animation preview</p>
+    </div>
+  </div>
+  <div class="tag">Real slides · local preview</div>
+</header>
+
+<div class="stage" id="stage" aria-label="Slide preview"></div>
+
+<div class="controls">
+  <button id="prev" title="Previous slide (←)">← Prev</button>
+  <button id="play" class="primary" title="Auto play">▶ Play</button>
+  <button id="next" title="Next slide (→)">Next →</button>
+  <span class="counter" id="counter">01 / 12</span>
+  <div class="dots" id="dots"></div>
+  <button id="full" title="Fullscreen (F)">⛶ Fullscreen</button>
+</div>
+
+<p class="hint">
+  These are the <b>actual 12 slides rendered from the .pptx</b>. The radar on slide 1 is the
+  <b>moving GIF embedded on the right side</b> of the real PowerPoint file, and every slide change
+  uses the <b>Fade</b> transition added to the deck.
+  <br>Keyboard: <b>←</b> / <b>→</b> · <b>Space</b> next · <b>F</b> fullscreen ·
+  <a href="fraud_radar.gif" target="_blank" rel="noopener">open the raw animation ↗</a>
+</p>
+
+<script>
+  const N = 12;
+  const stage = document.getElementById('stage');
+  const dots  = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  let index = 0, playing = false, timer = null;
+
+  for (let i = 1; i <= N; i++) {
+    const s = document.createElement('div');
+    s.className = 'slide' + (i === 1 ? ' active' : '');
+    s.style.backgroundImage = `url(slide${i}.png)`;
+    if (i === 1) {
+      const img = document.createElement('img');
+      img.id = 'radar';
+      img.src = 'fraud_radar.gif';
+      img.alt = 'Animated fraud detection radar';
+      s.appendChild(img);
+    }
+    stage.appendChild(s);
+
+    const d = document.createElement('button');
+    d.className = 'dot' + (i === 1 ? ' on' : '');
+    d.title = 'Go to slide ' + i;
+    d.setAttribute('aria-label', 'Go to slide ' + i);
+    d.addEventListener('click', () => { stop(); show(i - 1); });
+    dots.appendChild(d);
+  }
+
+  const slides = [...stage.children];
+  const dotEls = [...dots.children];
+
+  function show(i) {
+    if (i < 0) i = N - 1;
+    if (i >= N) i = 0;
+    slides[index].classList.remove('active');
+    slides[i].classList.add('active');
+    dotEls[index].classList.remove('on');
+    dotEls[i].classList.add('on');
+    index = i;
+    counter.textContent = String(i + 1).padStart(2, '0') + ' / ' + N;
+  }
+
+  function next() { show(index + 1); }
+  function prev() { show(index - 1); }
+
+  document.getElementById('next').addEventListener('click', () => { stop(); next(); });
+  document.getElementById('prev').addEventListener('click', () => { stop(); prev(); });
+
+  const playBtn = document.getElementById('play');
+  function stop() {
+    playing = false;
+    clearInterval(timer);
+    timer = null;
+    playBtn.textContent = '▶ Play';
+  }
+  function play() {
+    playing = true;
+    playBtn.textContent = '❚❚ Pause';
+    timer = setInterval(() => { if (index === N - 1) stop(); else next(); }, 3200);
+  }
+  playBtn.addEventListener('click', () => { playing ? stop() : play(); });
+
+  document.getElementById('full').addEventListener('click', () => {
+    if (!document.fullscreenElement) stage.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); stop(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stop(); prev(); }
+    else if (e.key === 'Home') { stop(); show(0); }
+    else if (e.key === 'End') { stop(); show(N - 1); }
+    else if (e.key.toLowerCase() === 'f') document.getElementById('full').click();
+    else if (e.key.toLowerCase() === 'p') playBtn.click();
+  });
+</script>
+</body>
+</html>

@@ -40,36 +40,6 @@ const BD_BANKS = [
   { code: "scb_bd", name: "Standard Chartered Bangladesh" },
 ];
 
-const JUDGE_SCENARIOS = [
-  {
-    id: "A",
-    label: "Scenario A: Low Risk",
-    cls: "bg-emerald-500/15 border-emerald-500/35 text-emerald-300",
-    phone: "01711223344",
-    bankCode: "brac_bank",
-    bankName: "BRAC Bank",
-    account: "100234567890",
-  },
-  {
-    id: "B",
-    label: "Scenario B: Medium Risk",
-    cls: "bg-orange-500/15 border-orange-500/35 text-orange-300",
-    phone: "01855992211",
-    bankCode: "dhaka_bank",
-    bankName: "Dhaka Bank",
-    account: "300998877665",
-  },
-  {
-    id: "C",
-    label: "Scenario C: High Risk",
-    cls: "bg-red-500/15 border-red-500/35 text-red-300",
-    phone: "01999884433",
-    bankCode: "islami_bank",
-    bankName: "Islami Bank Bangladesh",
-    account: "400999884491",
-  },
-];
-
 export const RecipientLookupSection: React.FC = () => {
   const { triggerLookupRiskAlert } = useRiskDecision();
   const [activeTab, setActiveTab] = useState<"phone" | "bank">("phone");
@@ -734,29 +704,6 @@ export const RecipientLookupSection: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-slate-400 font-semibold">Presets:</span>
-            {JUDGE_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                onClick={() => {
-                  setDemoMode(true);
-                  if (activeTab === "phone") {
-                    setPhoneInput(sc.phone);
-                    lookupPhone(sc.phone, true, true);
-                  } else {
-                    setSelectedBankCode(sc.bankCode);
-                    setAccountNumber(sc.account);
-                    lookupBank(sc.bankCode, sc.account, "", accountType, true);
-                  }
-                }}
-                className={`px-2.5 py-1 rounded-md border font-semibold ${sc.cls}`}
-              >
-                {sc.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Tab 1 Search Bar + Team Demo Profiles */}
