@@ -150,7 +150,28 @@ export const LoginPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(err.message || "Authentication failed.");
+      const message = err?.message || "Authentication failed.";
+      setError(message);
+      // Existing account whose email was never verified: offer the OTP screen
+      // instead of forcing a duplicate registration attempt.
+      if (
+        mode === "login" &&
+        /email not verified|verify your email|verification/i.test(message)
+      ) {
+        try {
+          const res = await resendSignupOtp(email);
+          setPendingEmail(email.trim().toLowerCase());
+          setSignupOtp("");
+          setOtpExpiresLeft(res.expires_in_seconds || 300);
+          setResendCooldownLeft(res.resend_cooldown_seconds || 60);
+          setMode("register");
+          setOtpStep(true);
+          setError(null);
+          setNotice(res.message);
+        } catch {
+          // Keep the original error; the user can still open Sign Up.
+        }
+      }
     } finally {
       setSubmitting(false);
     }

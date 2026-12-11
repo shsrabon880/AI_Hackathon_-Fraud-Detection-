@@ -1,3 +1,12 @@
+databases:
+  # Managed PostgreSQL: persists across restarts, redeploys and spin-downs.
+  # Render free-tier databases can expire; for long-term use upgrade the plan
+  # or point DATABASE_URL at Neon/Supabase/RDS instead.
+  - name: finsphere-fraudshield-db
+    databaseName: finsphere_fraudshield
+    user: finsphere
+    plan: free
+
 services:
   - type: web
     name: finsphere-fraudshield-backend
@@ -9,8 +18,12 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      # Do NOT set this to sqlite on Render. SQLite in the container filesystem
+      # is wiped on every restart/redeploy, which deletes registered accounts.
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: finsphere-fraudshield-db
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
       - key: ENCRYPTION_KEY
@@ -32,4 +45,12 @@ services:
       - key: S3_ACCESS_KEY_ID
         sync: false
       - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      # Optional demo accounts. Leave these unset for a production service
+      # that should only contain real registered users.
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_USER_PASSWORD
         sync: false

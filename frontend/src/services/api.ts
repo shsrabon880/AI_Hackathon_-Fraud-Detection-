@@ -22,6 +22,14 @@ class ApiClient {
     return this.token;
   }
 
+  /**
+   * Restore a session from the HttpOnly refresh cookie (e.g. after the browser
+   * was closed). Returns true when a new access token was obtained.
+   */
+  async refreshSession(): Promise<boolean> {
+    return this.tryRefresh();
+  }
+
   private async tryRefresh(): Promise<boolean> {
     if (!this.refreshing) {
       this.refreshing = (async () => {

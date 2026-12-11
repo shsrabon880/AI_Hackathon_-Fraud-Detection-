@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+import logging
 import secrets
 import time
 
@@ -32,7 +33,14 @@ from app.core.config import get_settings
 from app.core.knowledge_base import KNOWLEDGE_BASE_ENTRIES
 from app.core.security_logging import get_security_logger, redact_sensitive_text
 from app.mcp_server import handle_mcp_websocket_message, mcp, verify_mcp_bearer_token
-from app.db.database import Base, SessionLocal, engine, ensure_sqlite_schema, get_db
+from app.db.database import (
+    Base,
+    SessionLocal,
+    engine,
+    ensure_schema_compatibility,
+    get_database_info,
+    get_db,
+)
 from app.db.seed import seed_initial_data
 from app.models.models import ServiceHealth
 from app.services.transaction_lifecycle import enforce_expired_critical_transactions
@@ -40,6 +48,7 @@ from app.services.vector_store import ensure_knowledge_vectors_indexed
 
 settings = get_settings()
 _sec_logger = get_security_logger("fraudshield.http")
+_startup_logger = logging.getLogger("fraudshield.startup")
 
 
 async def _critical_auto_reject_loop():
@@ -59,8 +68,27 @@ async def _critical_auto_reject_loop():
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings.validate_production_readiness()
+    db_info = get_database_info()
+    if db_info.get("ephemeral"):
+        if settings.is_production and not settings.ALLOW_EPHEMERAL_SQLITE:
+            raise RuntimeError(
+                "PERSISTENCE ERROR: production is using a temporary SQLite database. "
+                "Configure DATABASE_URL (managed PostgreSQL) or DATA_DIR on a persistent disk."
+            )
+        _startup_logger.critical(
+            "Database storage is EPHEMERAL (backend=%s). Accounts will disappear after a "
+            "restart or redeploy. Configure DATABASE_URL or DATA_DIR before going live.",
+            db_info.get("backend"),
+        )
+    else:
+        _startup_logger.info(
+            "Database ready (backend=%s, persistent=%s, path=%s)",
+            db_info.get("backend"),
+            db_info.get("persistent"),
+            db_info.get("sqlite_path", "managed"),
+        )
     Base.metadata.create_all(bind=engine)
-    ensure_sqlite_schema()
+    ensure_schema_compatibility()
     db = SessionLocal()
     try:
         seed_initial_data(db)
@@ -172,11 +200,15 @@ def health_check():
 
 @app.get("/health/database")
 def database_health_check(db: Session = Depends(get_db)):
+    info = get_database_info(public=True)
     try:
         db.execute(text("SELECT 1"))
-        return {"status": "ok", "database": "connected"}
+        return {"status": "ok", "database": "connected", **info}
     except Exception:
-        return JSONResponse(status_code=503, content={"status": "degraded", "database": "unavailable"})
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "database": "unavailable", **info},
+        )
 
 
 @app.get("/api/system/status")

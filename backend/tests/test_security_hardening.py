@@ -24,7 +24,7 @@ from app.models.models import AuditLog, Transaction, User  # noqa: E402
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_security_db():
-    test_db = BACKEND_ROOT / "test_security.db"
+    test_db = Path(engine.url.database)
     if test_db.exists():
         test_db.unlink()
     Base.metadata.create_all(bind=engine)

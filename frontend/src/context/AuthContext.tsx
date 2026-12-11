@@ -36,6 +36,7 @@ export interface RegisterPayload {
 export interface RegisterResponse {
   message: string;
   verification_required: boolean;
+  otp_sent?: boolean;
   email: string;
   expires_in_seconds: number;
   resend_cooldown_seconds: number;
@@ -93,12 +94,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (!api.getToken()) {
-      // Silently pre-warm the cloud backend without blocking initial Landing/Login UI render
-      fetch("/health").catch(() => {});
-      return;
-    }
-    refreshUser().finally(() => setLoading(false));
+    let active = true;
+
+    const bootstrapSession = async () => {
+      try {
+        if (!api.getToken()) {
+          // No tab-scoped token (fresh browser/restart): try the HttpOnly
+          // refresh cookie so the user does not have to log in again.
+          const restored = await api.refreshSession();
+          if (!restored) {
+            fetch("/health").catch(() => {});
+            return;
+          }
+        }
+        try {
+          const me = await api.request<AuthUser>("/api/v1/auth/me");
+          if (active) setUser(me);
+        } catch {
+          api.setToken(null);
+          if (active) setUser(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    bootstrapSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, password: string, mfaCode?: string, rememberMe = false) => {

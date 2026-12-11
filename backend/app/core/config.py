@@ -9,6 +9,14 @@ class Settings(BaseSettings):
     APP_NAME: str = "FinSphere AI - FraudShield"
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./fraudshield.db"
+    # Optional directory on a mounted persistent disk (for example /var/data on
+    # Render). When a relative SQLite path is used on a hosted/ephemeral
+    # filesystem, the database is placed here instead of the ephemeral CWD.
+    DATA_DIR: str = ""
+    # Escape hatch for throw-away demo deployments. Production should always
+    # use PostgreSQL or a persistent disk; leaving this false prevents a silent
+    # return to ephemeral SQLite (which loses user accounts on restart).
+    ALLOW_EPHEMERAL_SQLITE: bool = False
     SECRET_KEY: str = "dev-secret-change-in-production-min-32-chars"
     ENCRYPTION_KEY: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30

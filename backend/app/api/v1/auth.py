@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import dns.exception
 import dns.resolver
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -85,6 +86,12 @@ from app.schemas.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 settings = get_settings()
+
+# Shown whenever an existing account (verified or pending) collides with a new
+# registration. Never overwrite or reset the existing account.
+DUPLICATE_EMAIL_DETAIL = (
+    "This email is already registered. Please log in to your existing account."
+)
 
 
 def _parse_user_agent(ua: str) -> tuple[str, str]:
@@ -219,7 +226,7 @@ def register(payload: UserRegisterRequest, request: Request, db: Session = Depen
     _validate_email_domain_mx(email_norm)
     phone_norm = _normalize_phone(payload.phone_number)
     if db.query(User).filter(User.email == email_norm).first():
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        raise HTTPException(status_code=409, detail=DUPLICATE_EMAIL_DETAIL)
 
     user = User(
         user_code=f"USR-{secrets.token_hex(4).upper()}",
@@ -233,21 +240,48 @@ def register(payload: UserRegisterRequest, request: Request, db: Session = Depen
         status="pending_verification",
         email_verified=False,
     )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        # Two simultaneous registrations for the same email: the DB-level
+        # unique constraint wins and we never overwrite the first account.
+        db.rollback()
+        raise HTTPException(status_code=409, detail=DUPLICATE_EMAIL_DETAIL)
 
     db.add(SecurityPolicy(user_id=user.id))
     db.commit()
     ensure_user_connectors(db, user.id, connect_defaults=False)
 
+    otp_sent = True
+    message = "Verification OTP sent to your email. Please enter the 6-digit code within 5 minutes."
     try:
         expires_in, cooldown = _issue_and_send_signup_otp(db, user)
-    except HTTPException:
-        # Roll back unverified account if email provider failed so user can retry cleanly
-        db.delete(user)
-        db.commit()
-        raise
+    except HTTPException as exc:
+        # Delivery failure must NOT delete the account. The user can retry the
+        # OTP later (or verify after a restart) instead of being forced to
+        # register again.
+        db.rollback()
+        db.refresh(user)
+        otp_sent = False
+        expires_in = settings.EMAIL_OTP_EXPIRE_SECONDS
+        cooldown = settings.EMAIL_OTP_RESEND_COOLDOWN_SECONDS
+        message = (
+            "Your account has been created and saved. The verification email could not be "
+            "delivered right now - tap 'Resend OTP' to try again."
+        )
+        write_audit_log(
+            db,
+            user_id=user.id,
+            actor_email=user.email,
+            action="SIGNUP_OTP_DELIVERY_FAILED",
+            resource_type="auth",
+            resource_id=str(user.id),
+            ip_address=client_ip,
+            log_status="failed",
+            details={"reason": str(getattr(exc, "detail", "email delivery failed"))},
+        )
 
     write_audit_log(
         db,
@@ -259,8 +293,9 @@ def register(payload: UserRegisterRequest, request: Request, db: Session = Depen
         ip_address=client_ip,
     )
     return {
-        "message": "Verification OTP sent to your email. Please enter the 6-digit code within 5 minutes.",
+        "message": message,
         "verification_required": True,
+        "otp_sent": otp_sent,
         "email": user.email,
         "expires_in_seconds": expires_in,
         "resend_cooldown_seconds": cooldown,

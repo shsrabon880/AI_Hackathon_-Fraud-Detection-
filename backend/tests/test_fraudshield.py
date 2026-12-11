@@ -20,7 +20,7 @@ from app.models.models import SignupEmailOTP, User  # noqa: E402
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_test_db():
-    test_db = BACKEND_ROOT / "test_fraudshield.db"
+    test_db = Path(engine.url.database)
     if test_db.exists():
         test_db.unlink()
     Base.metadata.create_all(bind=engine)
@@ -98,7 +98,7 @@ def test_user_registration_isolation_and_rbac(monkeypatch):
                 "/api/v1/auth/register",
                 json={
                     "full_name": "Fake Domain User",
-                    "email": "fake@notarealdomain123456.invalid",
+                    "email": "fake@notarealdomain123456.com",
                     "password": "StrongPassword!99",
                     "confirm_password": "StrongPassword!99",
                 },
@@ -642,7 +642,7 @@ def test_boundary_risk_tiers_notifications_and_profile(monkeypatch):
             assert any(n["risk_category"] == "Critical Risk" for n in tx_notifs)
 
             # Cross-user notification isolation check: isolated user cannot access admin notification
-            iso_headers = await _login_headers(client, "ayesha@finsphere.ai", "Ayesha#2026")
+            iso_headers = await _login_headers(client, "ayesha@finsphere.ai", "AyeshaSafe#2026")
             iso_notifs = await client.get("/api/v1/notifications", headers=iso_headers)
             assert iso_notifs.status_code == 200
             admin_refs = {n["tx_ref"] for n in tx_notifs if n["tx_ref"]}
